@@ -13,6 +13,7 @@ os.makedirs(RAW_DIR, exist_ok=True)
 SPOTS = {
     "Yzerfontein": {"lat": -33.34, "lon": 18.15},
     "Elandsbaai": {"lat": -32.31, "lon": 18.32},
+    "Melkbosstrand": {"lat": -33.725, "lon": 18.41},
 }
 
 START_DATE = "2024-01-01"

@@ -70,7 +70,7 @@ def compute_nowcast():
     current_hour_float = now_sast.hour + now_sast.minute / 60.0
 
     results = {}
-    for spot in ["Yzerfontein", "Elandsbaai"]:
+    for spot in ["Yzerfontein", "Elandsbaai", "Melkbosstrand"]:
         spot_sst = sst[(sst["spot"] == spot) & (sst["date"] == today_str)]
         if spot_sst.empty:
             continue
@@ -141,7 +141,7 @@ with st.sidebar:
     st.header("📝 Log Beach Reading")
     now_local = datetime.now(SAST)
     with st.form("reading_form", clear_on_submit=True):
-        spot_in = st.selectbox("Spot", ["Yzerfontein", "Elandsbaai"])
+        spot_in = st.selectbox("Spot", ["Yzerfontein", "Elandsbaai", "Melkbosstrand"])
         date_in = st.date_input("Date", value=now_local.date())
         include_time = st.checkbox("Include exact time", value=True)
         time_in = st.time_input("Time (SAST)", value=now_local.time().replace(second=0, microsecond=0), disabled=not include_time)
@@ -188,7 +188,7 @@ except Exception as e:
     st.stop()
 
 cols = st.columns(2)
-for idx, spot in enumerate(["Yzerfontein", "Elandsbaai"]):
+for idx, spot in enumerate(["Yzerfontein", "Elandsbaai", "Melkbosstrand"]):
     with cols[idx]:
         st.subheader(f"📍 {spot}")
         if spot not in results:

@@ -100,7 +100,7 @@ print("=" * 68)
 print(f"SURF-ZONE WATER TEMP NOWCAST  |  {now_sast.strftime('%Y-%m-%d %H:%M %Z')}")
 print("=" * 68)
 
-for spot in ["Yzerfontein", "Elandsbaai"]:
+for spot in ["Yzerfontein", "Elandsbaai", "Melkbosstrand"]:
     spot_sst = sst[(sst["spot"] == spot) & (sst["date"] == today_str)]
     if spot_sst.empty:
         print(f"\n{spot}: No Copernicus SST found for {today_str}.")
