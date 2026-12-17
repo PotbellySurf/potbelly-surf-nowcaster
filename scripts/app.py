@@ -187,7 +187,7 @@ except Exception as e:
     st.error(f"Could not load datasets yet: {e}")
     st.stop()
 
-cols = st.columns(2)
+cols = st.columns(3)
 for idx, spot in enumerate(["Yzerfontein", "Elandsbaai", "Melkbosstrand"]):
     with cols[idx]:
         st.subheader(f"📍 {spot}")
