@@ -1,0 +1,20 @@
+====================================================================
+SURF-ZONE WATER TEMP NOWCAST  |  2026-12-16 12:40 SAST
+====================================================================
+
+📍 YZERFONTEIN
+   Copernicus Offshore Temp : 16.67 °C
+   Wind Now / 24h Avg       : 12.9 km/h @ 212°  (24h avg 14.8 km/h)
+   24h Upwelling Index      : +10.9 km/h  [Upwelling (SE cooling)]
+   Predicted Local Offset   : -1.48 °C  [Empirical calibration (3 local logs)]
+   👉 ESTIMATED SURF TEMP   : 15.2 °C
+
+📍 ELANDSBAAI
+   Copernicus Offshore Temp : 16.74 °C
+   Wind Now / 24h Avg       : 11.7 km/h @ 274°  (24h avg 17.3 km/h)
+   24h Upwelling Index      : +3.1 km/h  [Neutral / light winds]
+   Predicted Local Offset   : -1.29 °C  [Prior baseline (0 local logs yet)]
+   👉 ESTIMATED SURF TEMP   : 15.4 °C
+
+====================================================================
+Calibration table saved to: /Users/annessc/surf-temp-predictor/data/processed/calibrated_history.csv
