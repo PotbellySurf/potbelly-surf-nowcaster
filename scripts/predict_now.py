@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import Ridge
 
-BASE_DIR = os.path.expanduser("~/surf-temp-predictor")
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW_DIR = os.path.join(BASE_DIR, "data", "raw")
 MANUAL_PATH = os.path.join(BASE_DIR, "data", "manual", "manual_readings.csv")
 PROCESSED_DIR = os.path.join(BASE_DIR, "data", "processed")

@@ -9,7 +9,7 @@ from sklearn.linear_model import Ridge
 
 st.set_page_config(page_title="Potbelly Surf Nowcaster", page_icon="/Users/annessc/surf-temp-predictor/assets/potbelly_icon.svg", layout="wide")
 
-BASE_DIR = os.path.expanduser("~/surf-temp-predictor")
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW_DIR = os.path.join(BASE_DIR, "data", "raw")
 MANUAL_PATH = os.path.join(BASE_DIR, "data", "manual", "manual_readings.csv")
 PROCESSED_DIR = os.path.join(BASE_DIR, "data", "processed")

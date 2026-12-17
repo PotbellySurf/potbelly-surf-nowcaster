@@ -5,7 +5,7 @@ import requests
 import copernicusmarine
 
 # Project directories
-BASE_DIR = os.path.expanduser("~/surf-temp-predictor")
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW_DIR = os.path.join(BASE_DIR, "data", "raw")
 os.makedirs(RAW_DIR, exist_ok=True)
 
