@@ -1,4 +1,5 @@
 import os
+import sys
 import subprocess
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -7,13 +8,13 @@ import pandas as pd
 import streamlit as st
 from sklearn.linear_model import Ridge
 
-st.set_page_config(page_title="Potbelly Surf Nowcaster", page_icon="/Users/annessc/surf-temp-predictor/assets/potbelly_icon.svg", layout="wide")
+st.set_page_config(page_title="Potbelly Surf Nowcaster", page_icon=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "potbelly_icon.svg"), layout="wide")
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW_DIR = os.path.join(BASE_DIR, "data", "raw")
 MANUAL_PATH = os.path.join(BASE_DIR, "data", "manual", "manual_readings.csv")
 PROCESSED_DIR = os.path.join(BASE_DIR, "data", "processed")
-PYTHON_BIN = os.path.join(BASE_DIR, ".venv", "bin", "python")
+PYTHON_BIN = sys.executable
 FETCH_SCRIPT = os.path.join(BASE_DIR, "scripts", "fetch_data.py")
 os.makedirs(PROCESSED_DIR, exist_ok=True)
 
