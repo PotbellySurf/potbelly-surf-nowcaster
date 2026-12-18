@@ -1,0 +1,17 @@
+name: Keep Streamlit App Awake
+
+on:
+  schedule:
+    # Runs at 05:00, 09:00, 13:00, and 17:00 SAST (UTC+2)
+    - cron: '0 3,7,11,15 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Streamlit App
+        run: |
+          curl -fsSL https://potbelly-surf.streamlit.app/ > /dev/null || true
+          curl -fsSL https://potbellysurf.github.io/potbelly-surf-nowcaster/ > /dev/null || true
+          echo "Pinged Potbelly Surf Nowcaster at $(date -u)"
