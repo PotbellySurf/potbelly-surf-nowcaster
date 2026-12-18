@@ -7,11 +7,34 @@ on:
   workflow_dispatch:
 
 jobs:
-  ping:
+  wake:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Streamlit App
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright & Chromium
         run: |
-          curl -fsSL https://potbelly-surf.streamlit.app/ > /dev/null || true
-          curl -fsSL https://potbellysurf.github.io/potbelly-surf-nowcaster/ > /dev/null || true
-          echo "Pinged Potbelly Surf Nowcaster at $(date -u)"
+          pip install playwright
+          playwright install chromium
+      - name: Open app and click wake button if sleeping
+        run: |
+          python - << 'PY'
+          from playwright.sync_api import sync_playwright
+
+          url = "https://potbelly-surf.streamlit.app/"
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page()
+              page.goto(url, wait_until="networkidle", timeout=60000)
+              page.wait_for_timeout(3000)
+
+              btn = page.get_by_role("button", name="Yes, get this app back up!")
+              if btn.is_visible():
+                  print("App was sleeping — clicking wake button...")
+                  btn.click()
+                  page.wait_for_timeout(20000)
+              else:
+                  print("App is already awake!")
+              browser.close()
+          PY
