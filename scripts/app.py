@@ -178,3 +178,38 @@ if not cal_df.empty:
     st.dataframe(cal_df[avail_cols].sort_values(["date_str", "time_local"], ascending=False), use_container_width=True, hide_index=True)
 else:
     st.write("No manual readings logged yet. Use the form on the left to add your first reading.")
+
+
+def apply_decaying_anchor(base_est, last_row, today_date, current_hour, upwell_24h, cop_today, cop_prev=None):
+    """
+    Blends the most recent manual reading with the Copernicus-calibrated model:
+      Day 0 (today):    100% last manual + diurnal nudge
+      Day 1 (1 day):     75% last manual (adjusted by Copernicus delta) + 25% base_est
+      Day 2 (2 days):    50% last manual + 50% base_est
+      Day 3 (3 days):    25% last manual + 75% base_est
+      Day 4+:             0% anchor (100% base_est)
+    Cuts anchor weight in half on Day 1-3 if strong SE upwelling (> +12 km/h) hits.
+    """
+    days_ago = (today_date - last_row["date"]).days
+    if days_ago < 0 or days_ago > 3:
+        return base_est, None
+
+    if days_ago == 0:
+        hour_logged = float(last_row.get("hour_local", 12.0))
+        diurnal = max(0.0, min(current_hour, 15.0) - hour_logged) * 0.15
+        est = float(last_row["actual_temp_c"]) + diurnal
+        return est, "Anchored to today's reading"
+
+    weights = {1: 0.75, 2: 0.50, 3: 0.25}
+    w = weights[days_ago]
+    upwell_note = ""
+    if upwell_24h > 12.0:
+        w *= 0.5
+        upwell_note = " — halved for strong SE upwelling"
+
+    # Carry forward yesterday's actual reading shifted by any Copernicus delta
+    delta_cop = (cop_today - cop_prev) if (cop_prev is not None) else 0.0
+    anchored_est = float(last_row["actual_temp_c"]) + delta_cop
+    blended = w * anchored_est + (1.0 - w) * base_est
+    label = f"Decaying anchor ({int(w*100)}% from {days_ago}d ago: {float(last_row['actual_temp_c']):.1f}°C{upwell_note})"
+    return blended, label
