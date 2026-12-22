@@ -1,5 +1,8 @@
 date,time_local,spot,actual_temp_c,source,notes
-12/15/26,14:00,Yzerfontein,14.0,lifeguard,First manual check
-12/16/26,8:00,Yzerfontein,15.0,lifeguard,
-12/16/26,12:01,Yzerfontein,16.0,digital thermometer,
-2026-12-17,07:22,Yzerfontein,15.0,lifeguard,
+12/15/26,14:00,Yzerfontein,14,lifeguard,First manual check
+12/16/26,8:00,Yzerfontein,15,lifeguard,
+12/16/26,12:01,Yzerfontein,16,thermometer,
+12/17/26,7:22,Yzerfontein,15,lifeguard,
+12/20/26,10:00,Elandsbaai,18.7,thermometer,
+12/20/26,7:22,Yzerfontein,13.5,lifeguard,
+12/21/26,12:55,Elandsbaai,19.4,thermometer,
