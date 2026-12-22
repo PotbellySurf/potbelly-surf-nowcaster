@@ -108,7 +108,7 @@ def compute_nowcast():
             pred_offset = float(model.predict(X_now)[0])
             method = f"Ridge ML model ({n_obs} logs)"
 
-        # same_day_anchor: If a manual reading was logged TODAY for this spot, anchor directly to the most recent one
+        # decaying_anchor: Day 0 = 100% today's reading; Days 1-3 = decaying blend with Copernicus model
         today_logs = spot_cal[spot_cal["date_str"] == today_str].sort_values("hour_local")
         if not today_logs.empty:
             latest_today = today_logs.iloc[-1]
@@ -118,6 +118,23 @@ def compute_nowcast():
             est_temp_override = anchor_temp + diurnal_nudge
             pred_offset = est_temp_override - cop_temp
             method = f"Anchored to today's {latest_today['time_local'] or '12:00'} reading ({anchor_temp:.1f} °C)"
+        elif not spot_cal.empty:
+            today_dt = pd.to_datetime(today_str)
+            past_logs = spot_cal[spot_cal["date_str"] < today_str].sort_values(["date_str", "hour_local"])
+            if not past_logs.empty:
+                latest_past = past_logs.iloc[-1]
+                days_ago = (today_dt - pd.to_datetime(latest_past["date_str"])).days
+                if 1 <= days_ago <= 3:
+                    w = {1: 0.75, 2: 0.50, 3: 0.25}[days_ago]
+                    upw_note = ""
+                    if upw_24 > 12.0:
+                        w *= 0.5
+                        upw_note = " — halved for strong SE"
+                    anchor_temp = float(latest_past["actual_temp_c"])
+                    base_est = cop_temp + pred_offset
+                    blended = w * anchor_temp + (1.0 - w) * base_est
+                    pred_offset = blended - cop_temp
+                    method = f"Decaying anchor ({int(w*100)}% from {days_ago}d ago: {anchor_temp:.1f} °C{upw_note})"
 
         regime = "Upwelling (SE cooling)" if upw_24 > 5 else ("Downwelling (NW warming)" if upw_24 < -5 else "Neutral / light winds")
         results[spot] = {
