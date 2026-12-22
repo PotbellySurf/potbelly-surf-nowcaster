@@ -8,7 +8,7 @@ import pandas as pd
 import streamlit as st
 from sklearn.linear_model import Ridge
 
-st.set_page_config(page_title="Potbelly Surf Nowcaster", page_icon=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "potbelly_icon.svg"), layout="wide")
+st.set_page_config(initial_sidebar_state="collapsed", page_title="Potbelly Surf Nowcaster", page_icon=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "potbelly_icon.svg"), layout="wide")
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW_DIR = os.path.join(BASE_DIR, "data", "raw")
@@ -134,46 +134,6 @@ def compute_nowcast():
     return results, cal, sst
 
 # --- SIDEBAR: LOG NEW READING & DATA REFRESH ---
-with st.sidebar:
-    icon_path = os.path.join(BASE_DIR, "assets", "potbelly_icon.svg")
-    if os.path.exists(icon_path):
-        st.image(icon_path, width=64)
-    st.header("📝 Log Beach Reading")
-    now_local = datetime.now(SAST)
-    with st.form("reading_form", clear_on_submit=True):
-        spot_in = st.selectbox("Spot", ["Yzerfontein", "Elandsbaai", "Melkbosstrand"])
-        date_in = st.date_input("Date", value=now_local.date())
-        include_time = st.checkbox("Include exact time", value=True)
-        time_in = st.time_input("Time (SAST)", value=now_local.time().replace(second=0, microsecond=0), disabled=not include_time)
-        temp_in = st.number_input("Water Temp (°C)", min_value=6.0, max_value=26.0, value=14.5, step=0.1, format="%.1f")
-        source_in = st.selectbox("Source", ["lifeguard", "thermometer", "surf_report"])
-        notes_in = st.text_input("Notes (optional)", placeholder="e.g. Incoming tide, clean swell")
-        submitted = st.form_submit_button("Save Reading & Recalibrate", use_container_width=True)
-
-        if submitted:
-            df_existing = load_manual()
-            new_row = pd.DataFrame([{
-                "date": date_in.strftime("%Y-%m-%d"),
-                "time_local": time_in.strftime("%H:%M") if include_time else "",
-                "spot": spot_in,
-                "actual_temp_c": round(float(temp_in), 1),
-                "source": source_in,
-                "notes": notes_in.strip(),
-            }])
-            df_updated = pd.concat([df_existing, new_row], ignore_index=True)
-            df_updated.to_csv(MANUAL_PATH, index=False)
-            st.success(f"Saved {temp_in:.1f} °C for {spot_in}!")
-
-    st.divider()
-    st.header("🛰️ Satellite & Wind Sync")
-    if st.button("Fetch Latest Copernicus & Wind", use_container_width=True):
-        with st.spinner("Pulling latest Copernicus SST & Open-Meteo wind (20–40s)..."):
-            proc = subprocess.run([PYTHON_BIN, FETCH_SCRIPT], capture_output=True, text=True)
-            if proc.returncode == 0:
-                st.success("Data synced!")
-            else:
-                st.error(f"Sync error:\n{proc.stderr}")
-
 # --- MAIN DASHBOARD ---
 logo_path = os.path.join(BASE_DIR, "assets", "potbelly_logo.svg")
 if os.path.exists(logo_path):
