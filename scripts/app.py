@@ -127,9 +127,17 @@ def compute_nowcast():
                 if 1 <= days_ago <= 3:
                     w = {1: 0.75, 2: 0.50, 3: 0.25}[days_ago]
                     upw_note = ""
-                    if upw_24 > 12.0:
-                        w *= 0.5
-                        upw_note = " — halved for strong SE"
+                    # Check if Copernicus dropped sharply since the anchor reading
+                    cop_col = next((c for c in ["copernicus_temp", "cop_temp_c", "cop_temp", "sat_temp"] if c in latest_past.index), None)
+                    cop_drop = (float(latest_past[cop_col]) - cop_temp) if (cop_col is not None and pd.notna(latest_past[cop_col])) else 0.0
+                    if upw_24 > 12.0 or cop_drop > 1.0:
+                        w = min(w * 0.5, 0.25)
+                        reasons = []
+                        if upw_24 > 12.0:
+                            reasons.append("strong SE")
+                        if cop_drop > 1.0:
+                            reasons.append(f"Copernicus drop -{cop_drop:.1f}°C")
+                        upw_note = f" — reduced for {' & '.join(reasons)}"
                     anchor_temp = float(latest_past["actual_temp_c"])
                     base_est = cop_temp + pred_offset
                     blended = w * anchor_temp + (1.0 - w) * base_est
