@@ -31,6 +31,11 @@ jobs:
           COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
         run: python scripts/fetch_data.py
 
+      - name: Fetch Stormglass Tides & Open-Meteo Surf Forecast
+        env:
+          STORMGLASS_API_KEY: ${{ secrets.STORMGLASS_API_KEY }}
+        run: python scripts/fetch_surf_conditions.py
+
       - name: Commit updated CSV data
         run: |
           git config user.name "Potbelly Bot"
