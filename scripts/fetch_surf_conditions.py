@@ -2,6 +2,7 @@ import json
 import os
 from datetime import datetime, timedelta, timezone
 import pandas as pd
+import time
 import requests
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -46,6 +47,19 @@ def fetch_stormglass_tides():
         out.to_csv(os.path.join(RAW_DIR, "tides_extremes.csv"), index=False)
         print(f"Saved {len(out)} tide extremes to data/raw/tides_extremes.csv")
 
+
+def get_json_with_retry(url, retries=3, timeout=35):
+    for attempt in range(1, retries + 1):
+        try:
+            r = requests.get(url, timeout=timeout)
+            r.raise_for_status()
+            return r.json()
+        except Exception as e:
+            if attempt == retries:
+                raise
+            print(f"Attempt {attempt} failed ({e}) — retrying in {attempt * 3}s...")
+            time.sleep(attempt * 3)
+
 def fetch_marine_and_weather():
     with open(CONFIG_PATH, "r") as f:
         spots = json.load(f)
@@ -61,7 +75,7 @@ def fetch_marine_and_weather():
             "wind_wave_height,wind_wave_direction,wind_wave_period"
             "&timezone=Africa%2FJohannesburg&forecast_days=7"
         )
-        m_data = requests.get(m_url, timeout=20).json().get("hourly", {})
+        m_data = get_json_with_retry(m_url).get("hourly", {})
 
         # 2. Open-Meteo Weather API (wind, gusts, UV, air temp)
         w_url = (
@@ -69,7 +83,7 @@ def fetch_marine_and_weather():
             "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,temperature_2m"
             "&timezone=Africa%2FJohannesburg&forecast_days=7"
         )
-        w_data = requests.get(w_url, timeout=20).json().get("hourly", {})
+        w_data = get_json_with_retry(w_url).get("hourly", {})
 
         times = m_data.get("time", [])
         for i, ts in enumerate(times):
