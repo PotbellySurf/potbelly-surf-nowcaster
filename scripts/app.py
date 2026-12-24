@@ -74,7 +74,20 @@ tides_df = pd.read_csv(tide_path) if os.path.exists(tide_path) else pd.DataFrame
 now_local = pd.Timestamp.now(tz="Africa/Johannesburg").tz_localize(None)
 st.caption(f"Updated {now_local.strftime('%a %d %b %Y, %H:%M SAST')}")
 
-selected_spot = st.selectbox("Select Break", list(spots_cfg.keys()), key="surf_spot_select")
+preferred_order = [
+    "Yzerfontein - Reef",
+    "Yzerfontein - Schaapies",
+    "Yzerfontein - Boneyards",
+    "Elandsbaai",
+    "Lamberts Bay - Famous",
+    "Lamberts Bay - Yo-Yo's",
+    "Lamberts Bay - Farmer Burgers",
+    "Strand - Pipe",
+    "Blouberg - Big Bay",
+    "Llandudno",
+]
+spot_options = [s for s in preferred_order if s in spots_cfg] + [s for s in spots_cfg.keys() if s not in preferred_order]
+selected_spot = st.selectbox("Select Break", spot_options, key="surf_spot_select")
 cfg = spots_cfg[selected_spot]
 sdf = fc_df[fc_df["spot"] == selected_spot].copy()
 
