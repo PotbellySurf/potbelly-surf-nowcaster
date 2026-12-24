@@ -238,3 +238,68 @@ def apply_decaying_anchor(base_est, last_row, today_date, current_hour, upwell_2
     blended = w * anchored_est + (1.0 - w) * base_est
     label = f"Decaying anchor ({int(w*100)}% from {days_ago}d ago: {float(last_row['actual_temp_c']):.1f}°C{upwell_note})"
     return blended, label
+
+
+# === SURF CONDITIONS SECTION ===
+import json
+from datetime import timezone
+import sys
+if os.path.join(BASE_DIR, "scripts") not in sys.path:
+    sys.path.insert(0, os.path.join(BASE_DIR, "scripts"))
+from surf_scoring import body_scale_label, next_tide_summary, score_conditions, wetsuit_rec
+
+st.markdown("---")
+st.header("🌊 Surf Conditions & 7-Day Forecast")
+
+cfg_path = os.path.join(BASE_DIR, "data", "spots_config.json")
+fc_path = os.path.join(BASE_DIR, "data", "raw", "surf_forecast.csv")
+tide_path = os.path.join(BASE_DIR, "data", "raw", "tides_extremes.csv")
+
+if os.path.exists(cfg_path) and os.path.exists(fc_path):
+    with open(cfg_path, "r") as f:
+        spots_cfg = json.load(f)
+    fc_df = pd.read_csv(fc_path)
+    tides_df = pd.read_csv(tide_path) if os.path.exists(tide_path) else pd.DataFrame()
+
+    selected_spot = st.selectbox("Select Break", list(spots_cfg.keys()), key="surf_spot_select")
+    cfg = spots_cfg[selected_spot]
+    sdf = fc_df[fc_df["spot"] == selected_spot].copy()
+
+    if not sdf.empty:
+        sdf["dt_local"] = pd.to_datetime(sdf["time_local"])
+        now_local = pd.Timestamp.now(tz="Africa/Johannesburg").tz_localize(None)
+        sdf["diff"] = (sdf["dt_local"] - now_local).abs()
+        cur = sdf.sort_values("diff").iloc[0]
+
+        stars, w_type = score_conditions(cur, cfg)
+        scale_lbl = body_scale_label(float(cur["wave_height_m"]), float(cur["wave_period_s"]), cfg.get("size_multiplier", 1.0))
+        tide_txt = next_tide_summary(tides_df, cfg["tide_zone"], pd.Timestamp.now(tz="UTC"))
+
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Rating", f"{stars:.1f} / 5.0 ★", f"{w_type}")
+        c2.metric("Wave Size", scale_lbl, f"{cur['wave_height_m']:.1f}m @ {cur['wave_period_s']:.0f}s")
+        c3.metric("Wind", f"{cur['wind_speed_kmh']:.0f} km/h", f"Gusts {cur['wind_gusts_kmh']:.0f} km/h")
+        c4.metric("UV / Air", f"UV {cur['uv_index']:.1f}", f"{cur['air_temp_c']:.1f} °C")
+
+        st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {tide_txt}  •  **Power:** {cur['wave_power_kw_m']:.0f} kW/m")
+
+        # 7-day summary (every 3 hours)
+        upcoming = sdf[sdf["dt_local"] >= now_local - pd.Timedelta(hours=1)].copy()
+        upcoming = upcoming[upcoming["dt_local"].dt.hour.isin([6, 9, 12, 15, 18])].head(28)
+        rows = []
+        for _, r in upcoming.iterrows():
+            st_r, wt = score_conditions(r, cfg)
+            rows.append({
+                "Time": r["dt_local"].strftime("%a %d %b %H:%M"),
+                "Stars": f"{st_r:.1f} ★",
+                "Size": body_scale_label(float(r["wave_height_m"]), float(r["wave_period_s"]), cfg.get("size_multiplier", 1.0)),
+                "Swell": f"{r['wave_height_m']:.1f}m @ {r['wave_period_s']:.0f}s",
+                "Wind": f"{r['wind_speed_kmh']:.0f} km/h ({wt})",
+                "UV": f"{r['uv_index']:.1f}",
+            })
+        if rows:
+            st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    else:
+        st.warning(f"No forecast rows found for {selected_spot}.")
+else:
+    st.info("Surf forecast data not found yet. Run scripts/fetch_surf_conditions.py to populate.")
