@@ -14,12 +14,23 @@ tab_icon_path = os.path.join(BASE_DIR, "assets", "apple-touch-icon.png")
 logo_path = os.path.join(BASE_DIR, "assets", "potbelly_icon.svg")
 st.set_page_config(page_title="Potbelly Surf Nowcaster", page_icon=tab_icon_path if os.path.exists(tab_icon_path) else "🌊", layout="wide")
 
-col_logo, col_title = st.columns([0.08, 0.92])
-with col_logo:
-    if os.path.exists(logo_path):
-        st.image(logo_path, width=56)
-with col_title:
-    st.title("Potbelly Surf Nowcaster")
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Baloo+Tamma+2:wght@400;600;700&display=swap');
+    html, body, [class*="css"], .stApp, h1, h2, h3, h4, p, span, div, label {
+        font-family: 'Baloo Tamma 2', sans-serif !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+full_logo_path = os.path.join(BASE_DIR, "assets", "potbelly_logo.svg")
+if os.path.exists(full_logo_path):
+    st.image(full_logo_path, width=280)
+st.markdown("<h2 style='margin-top: -12px; margin-bottom: 4px;'>Nowcaster</h2>", unsafe_allow_html=True)
 
 cfg_path = os.path.join(BASE_DIR, "data", "spots_config.json")
 fc_path = os.path.join(BASE_DIR, "data", "raw", "surf_forecast.csv")
@@ -29,22 +40,40 @@ tide_path = os.path.join(BASE_DIR, "data", "raw", "tides_extremes.csv")
 def load_latest_water_temps():
     temps = {}
     candidates = [
+        os.path.join(BASE_DIR, "data", "processed", "calibrated_history.csv"),
         os.path.join(BASE_DIR, "data", "raw", "copernicus_sst.csv"),
-        os.path.join(BASE_DIR, "data", "raw", "sst_data.csv"),
-        os.path.join(BASE_DIR, "data", "raw", "water_temp.csv"),
-        os.path.join(BASE_DIR, "data", "processed", "latest_temps.csv"),
+        os.path.join(BASE_DIR, "data", "manual", "manual_readings.csv"),
     ]
     for path in candidates:
-        if os.path.exists(path):
-            try:
-                df = pd.read_csv(path)
-                temp_col = next((c for c in ["temp_c", "sst", "water_temp_c", "water_temp", "sst_c"] if c in df.columns), None)
-                spot_col = next((c for c in ["spot", "location", "break", "name"] if c in df.columns), None)
-                if temp_col and spot_col:
-                    for _, r in df.dropna(subset=[temp_col]).iterrows():
-                        temps[str(r[spot_col]).strip().lower()] = float(r[temp_col])
-            except Exception:
-                pass
+        if not os.path.exists(path):
+            continue
+        try:
+            df = pd.read_csv(path)
+            if df.empty:
+                continue
+            cols_low = {c.lower(): c for c in df.columns}
+            temp_col = next(
+                (cols_low[k] for k in cols_low if any(w in k for w in ["calibrated", "water_temp", "sst", "temp_c", "temp"])),
+                None,
+            )
+            spot_col = next(
+                (cols_low[k] for k in cols_low if any(w in k for w in ["spot", "location", "break", "site", "name"])),
+                None,
+            )
+            if temp_col and spot_col:
+                for _, r in df.dropna(subset=[temp_col]).iterrows():
+                    val = pd.to_numeric(r[temp_col], errors="coerce")
+                    if pd.notna(val):
+                        key = str(r[spot_col]).strip().lower()
+                        if key not in temps:
+                            temps[key] = float(val)
+            elif temp_col:
+                # Single-series CSV fallback
+                vals = pd.to_numeric(df[temp_col], errors="coerce").dropna()
+                if not vals.empty and "__default__" not in temps:
+                    temps["__default__"] = float(vals.iloc[-1])
+        except Exception:
+            pass
     return temps
 
 def match_water_temp(spot_name, temps_map):
@@ -53,11 +82,13 @@ def match_water_temp(spot_name, temps_map):
     s_low = spot_name.lower()
     if s_low in temps_map:
         return temps_map[s_low]
-    # Match town prefix (e.g. "Yzerfontein - Reef" -> "yzerfontein")
+    prefix = s_low.split("-")[0].strip()
     for k, v in temps_map.items():
-        if k in s_low or s_low.split("-")[0].strip() in k:
+        if k == "__default__":
+            continue
+        if k in s_low or prefix in k or s_low in k:
             return v
-    return None
+    return temps_map.get("__default__")
 
 water_temps = load_latest_water_temps()
 
