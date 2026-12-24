@@ -1,0 +1,266 @@
+{
+  "Lamberts Bay - Famous": {
+    "lat": -32.084,
+    "lon": 18.3126,
+    "tide_zone": "west_coast",
+    "break_type": "point_break",
+    "beach_facing_deg": 285,
+    "best_wind_deg": [
+      70,
+      140
+    ],
+    "best_swell_deg": [
+      210,
+      260
+    ],
+    "min_surfable_m": 0.8,
+    "ideal_swell_m": [
+      1.5,
+      2.8
+    ],
+    "min_good_period_s": 11,
+    "best_tide": "low_to_mid",
+    "tide_sensitivity": "medium",
+    "size_multiplier": 0.9
+  },
+  "Lamberts Bay - Yo-Yo's": {
+    "lat": -32.0865,
+    "lon": 18.311,
+    "tide_zone": "west_coast",
+    "break_type": "beach_break",
+    "beach_facing_deg": 280,
+    "best_wind_deg": [
+      65,
+      135
+    ],
+    "best_swell_deg": [
+      205,
+      255
+    ],
+    "min_surfable_m": 0.7,
+    "ideal_swell_m": [
+      1.2,
+      2.2
+    ],
+    "min_good_period_s": 10,
+    "best_tide": "low_to_mid",
+    "tide_sensitivity": "medium",
+    "size_multiplier": 0.9
+  },
+  "Elandsbaai": {
+    "lat": -32.31,
+    "lon": 18.32,
+    "tide_zone": "west_coast",
+    "break_type": "point_break",
+    "beach_facing_deg": 295,
+    "best_wind_deg": [
+      90,
+      155
+    ],
+    "best_swell_deg": [
+      210,
+      260
+    ],
+    "min_surfable_m": 1.0,
+    "ideal_swell_m": [
+      1.8,
+      3.2
+    ],
+    "min_good_period_s": 12,
+    "best_tide": "low_to_mid_rising",
+    "tide_sensitivity": "high",
+    "size_multiplier": 0.85
+  },
+  "Yzerfontein - Boneyards": {
+    "lat": -33.34,
+    "lon": 18.148,
+    "tide_zone": "west_coast",
+    "break_type": "beach_break",
+    "beach_facing_deg": 265,
+    "best_wind_deg": [
+      60,
+      120
+    ],
+    "best_swell_deg": [
+      215,
+      265
+    ],
+    "min_surfable_m": 0.8,
+    "ideal_swell_m": [
+      1.2,
+      2.5
+    ],
+    "min_good_period_s": 10,
+    "best_tide": "mid_to_high",
+    "tide_sensitivity": "medium",
+    "size_multiplier": 1.0
+  },
+  "Yzerfontein - Reef": {
+    "lat": -33.344,
+    "lon": 18.146,
+    "tide_zone": "west_coast",
+    "break_type": "reef_break",
+    "beach_facing_deg": 270,
+    "best_wind_deg": [
+      70,
+      130
+    ],
+    "best_swell_deg": [
+      210,
+      260
+    ],
+    "min_surfable_m": 1.0,
+    "ideal_swell_m": [
+      1.5,
+      2.8
+    ],
+    "min_good_period_s": 11,
+    "best_tide": "low_to_mid",
+    "tide_sensitivity": "high",
+    "size_multiplier": 0.95
+  },
+  "Yzerfontein - Schaapies": {
+    "lat": -33.348,
+    "lon": 18.151,
+    "tide_zone": "west_coast",
+    "break_type": "beach_break",
+    "beach_facing_deg": 260,
+    "best_wind_deg": [
+      55,
+      115
+    ],
+    "best_swell_deg": [
+      215,
+      265
+    ],
+    "min_surfable_m": 0.7,
+    "ideal_swell_m": [
+      1.0,
+      2.0
+    ],
+    "min_good_period_s": 9,
+    "best_tide": "mid",
+    "tide_sensitivity": "low",
+    "size_multiplier": 0.95
+  },
+  "Melkbosstrand": {
+    "lat": -33.725,
+    "lon": 18.41,
+    "tide_zone": "cape_false_bay",
+    "break_type": "beach_break",
+    "beach_facing_deg": 275,
+    "best_wind_deg": [
+      80,
+      145
+    ],
+    "best_swell_deg": [
+      220,
+      270
+    ],
+    "min_surfable_m": 0.8,
+    "ideal_swell_m": [
+      1.2,
+      2.5
+    ],
+    "min_good_period_s": 10,
+    "best_tide": "low_to_mid",
+    "tide_sensitivity": "low",
+    "size_multiplier": 0.95
+  },
+  "Blouberg - Big Bay": {
+    "lat": -33.792,
+    "lon": 18.455,
+    "tide_zone": "cape_false_bay",
+    "break_type": "beach_break",
+    "beach_facing_deg": 270,
+    "best_wind_deg": [
+      80,
+      140
+    ],
+    "best_swell_deg": [
+      220,
+      270
+    ],
+    "min_surfable_m": 0.8,
+    "ideal_swell_m": [
+      1.2,
+      2.4
+    ],
+    "min_good_period_s": 10,
+    "best_tide": "mid_to_high",
+    "tide_sensitivity": "low",
+    "size_multiplier": 0.95
+  },
+  "Llandudno": {
+    "lat": -34.008,
+    "lon": 18.338,
+    "tide_zone": "cape_false_bay",
+    "break_type": "beach_break",
+    "beach_facing_deg": 290,
+    "best_wind_deg": [
+      95,
+      160
+    ],
+    "best_swell_deg": [
+      210,
+      265
+    ],
+    "min_surfable_m": 0.8,
+    "ideal_swell_m": [
+      1.2,
+      2.5
+    ],
+    "min_good_period_s": 11,
+    "best_tide": "low_to_mid",
+    "tide_sensitivity": "medium",
+    "size_multiplier": 1.0
+  },
+  "Strand - Pipe": {
+    "lat": -34.115,
+    "lon": 18.821,
+    "tide_zone": "cape_false_bay",
+    "break_type": "beach_break",
+    "beach_facing_deg": 220,
+    "best_wind_deg": [
+      330,
+      60
+    ],
+    "best_swell_deg": [
+      180,
+      235
+    ],
+    "min_surfable_m": 0.7,
+    "ideal_swell_m": [
+      1.2,
+      2.5
+    ],
+    "min_good_period_s": 11,
+    "best_tide": "low_to_mid_rising",
+    "tide_sensitivity": "medium",
+    "size_multiplier": 0.9
+  },
+  "Lamberts Bay - Farmer Burgers": {
+    "lat": -32.089,
+    "lon": 18.3095,
+    "tide_zone": "west_coast",
+    "break_type": "beach_break",
+    "beach_facing_deg": 280,
+    "best_wind_deg": [
+      65,
+      135
+    ],
+    "best_swell_deg": [
+      205,
+      255
+    ],
+    "min_surfable_m": 0.7,
+    "ideal_swell_m": [
+      1.2,
+      2.2
+    ],
+    "min_good_period_s": 10,
+    "best_tide": "low_to_mid",
+    "tide_sensitivity": "medium",
+    "size_multiplier": 0.9
+  }
+}
