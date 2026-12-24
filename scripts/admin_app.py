@@ -7,11 +7,7 @@ st.set_page_config(page_title="Surf Temp Admin Logger", page_icon="🌡️", lay
 st.title("🌡️ Manual Reading Logger")
 
 # --- Simple PIN Gate ---
-ADMIN_PIN = st.secrets.get("ADMIN_PIN", "1234")
-pin = st.text_input("Enter PIN", type="password")
-if pin != ADMIN_PIN:
-    st.info("Enter your admin PIN to log a reading.")
-    st.stop()
+# PIN gate removed for direct one-tap logging
 
 # --- Form (same layout as the old sidebar) ---
 with st.form("log_reading", clear_on_submit=True):
