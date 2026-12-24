@@ -10,9 +10,16 @@ if os.path.join(BASE_DIR, "scripts") not in sys.path:
 
 from surf_scoring import body_scale_label, next_tide_summary, score_conditions, wetsuit_rec
 
-st.set_page_config(page_title="Potbelly Surf Nowcaster", page_icon="🌊", layout="wide")
+tab_icon_path = os.path.join(BASE_DIR, "assets", "apple-touch-icon.png")
+logo_path = os.path.join(BASE_DIR, "assets", "potbelly_icon.svg")
+st.set_page_config(page_title="Potbelly Surf Nowcaster", page_icon=tab_icon_path if os.path.exists(tab_icon_path) else "🌊", layout="wide")
 
-st.title("🌊 Potbelly Surf Nowcaster")
+col_logo, col_title = st.columns([0.08, 0.92])
+with col_logo:
+    if os.path.exists(logo_path):
+        st.image(logo_path, width=56)
+with col_title:
+    st.title("Potbelly Surf Nowcaster")
 
 cfg_path = os.path.join(BASE_DIR, "data", "spots_config.json")
 fc_path = os.path.join(BASE_DIR, "data", "raw", "surf_forecast.csv")
