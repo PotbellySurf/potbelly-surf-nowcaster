@@ -145,7 +145,7 @@ c1.metric("Rating", f"{stars:.1f} / 5.0 ★", f"{w_type}")
 c2.metric("Wave size", scale_lbl, f"{cur['wave_height_m']:.1f}m @ {cur['wave_period_s']:.0f}s")
 c3.metric("Wind", f"{cur['wind_speed_kmh']:.0f} km/h", f"Gusts {cur['wind_gusts_kmh']:.0f} km/h")
 c4.metric("Water temp", wt_display, wt_sub)
-c5.metric("UV", f"{cur['uv_index']:.1f}", f"Air {cur['air_temp_c']:.1f} °C")
+c5.metric("Air temp", f"{cur['air_temp_c']:.1f} °C", f"UV {cur['uv_index']:.1f}")
 
 st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {tide_txt}  •  **Power:** {cur['wave_power_kw_m']:.0f} kW/m")
 
