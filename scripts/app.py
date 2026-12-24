@@ -149,10 +149,28 @@ c5.metric("Air temp", f"{cur['air_temp_c']:.1f} °C", f"UV {cur['uv_index']:.1f}
 
 st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {tide_txt}  •  **Power:** {cur['wave_power_kw_m']:.0f} kW/m")
 
-# === SIMPLIFIED FORECAST (2 DAYS OUT, AM & PM WINDOWS) ===
-st.subheader("Forecast (AM & PM)")
+# === SIMPLIFIED FORECAST (NEXT 2 DAYS: 3-HOURLY; DAY 2+: AM & PM WINDOWS) ===
+st.subheader("Forecast")
 
 two_days_out = (now_local + pd.Timedelta(days=2)).normalize()
+rows = []
+
+# 1. Next 2 days: 06:00, 09:00, 12:00, 15:00, 18:00 slots
+fc_near = sdf[(sdf["dt_local"] >= now_local - pd.Timedelta(hours=1)) & (sdf["dt_local"] < two_days_out)].copy()
+fc_near = fc_near[fc_near["dt_local"].dt.hour.isin([6, 9, 12, 15, 18])]
+for _, r in fc_near.iterrows():
+    st_r, wt_dir = score_conditions(r, cfg)
+    row_wt = r["water_temp_c"] if "water_temp_c" in r and pd.notna(r["water_temp_c"]) else spot_wt
+    rows.append({
+        "Time": r["dt_local"].strftime("%a %d %b %H:%M"),
+        "Stars": f"{st_r:.1f} ★",
+        "Size": body_scale_label(float(r["wave_height_m"]), float(r["wave_period_s"]), cfg.get("size_multiplier", 1.0)),
+        "Swell": f"{r['wave_height_m']:.1f}m @ {r['wave_period_s']:.0f}s",
+        "Wind": f"{r['wind_speed_kmh']:.0f} km/h ({wt_dir})",
+        "Water temp": f"{row_wt:.1f} °C" if row_wt is not None else "—",
+    })
+
+# 2. Day 2 onwards: AM (06:00-11:00) & PM (12:00-18:00) windows
 fc_future = sdf[sdf["dt_local"] >= two_days_out].copy()
 fc_future["date"] = fc_future["dt_local"].dt.normalize()
 fc_future["hour"] = fc_future["dt_local"].dt.hour
@@ -167,11 +185,8 @@ def assign_window(h):
 fc_future["window"] = fc_future["hour"].apply(assign_window)
 fc_future = fc_future.dropna(subset=["window"])
 
-rows = []
 for (d, win), grp in fc_future.groupby(["date", "window"], sort=True):
-    # Pick representative row (peak daylight / middle of window)
     mid_row = grp.iloc[len(grp) // 2].copy()
-    # Use window averages for smoother AM/PM summary
     mid_row["wave_height_m"] = grp["wave_height_m"].mean()
     mid_row["wave_period_s"] = grp["wave_period_s"].mean()
     mid_row["wind_speed_kmh"] = grp["wind_speed_kmh"].mean()
@@ -191,4 +206,4 @@ for (d, win), grp in fc_future.groupby(["date", "window"], sort=True):
 if rows:
     st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 else:
-    st.info("No forecast windows available 2+ days out yet.")
+    st.info("No forecast rows available yet.")
