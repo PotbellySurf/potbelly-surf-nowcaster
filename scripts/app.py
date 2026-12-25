@@ -14,6 +14,66 @@ tab_icon_path = os.path.join(BASE_DIR, "assets", "apple-touch-icon.png")
 logo_path = os.path.join(BASE_DIR, "assets", "potbelly_icon.svg")
 
 
+
+# === CONDITIONAL FORMATTING HELPERS ===
+DEFAULT_COLOR_SCALE = {
+    "stars": {"yellow": 1.0, "amber": 2.0, "light_green": 3.0, "green": 4.0, "neon_green": 4.8},
+    "swell_m": {"waist": 0.8, "chest": 1.3, "overhead": 1.8},
+    "energy_kj": {"green": 150, "amber": 350, "red": 700},
+}
+
+def get_scale(cfg):
+    return cfg.get("color_scale", DEFAULT_COLOR_SCALE)
+
+def stars_bg(val, cfg):
+    s = get_scale(cfg).get("stars", DEFAULT_COLOR_SCALE["stars"])
+    v = float(val) if pd.notna(val) else 0.0
+    if v >= s["neon_green"]:
+        return "#4ADE80"
+    if v >= s["green"]:
+        return "#86EFAC"
+    if v >= s["light_green"]:
+        return "#DCFCE7"
+    if v >= s["amber"]:
+        return "#FDE68A"
+    if v >= s["yellow"]:
+        return "#FEF9C3"
+    return "#FFFFFF"
+
+def swell_bg(height_m, cfg):
+    s = get_scale(cfg).get("swell_m", DEFAULT_COLOR_SCALE["swell_m"])
+    v = float(height_m) if pd.notna(height_m) else 0.0
+    if v >= s["overhead"]:
+        return "#FECACA"
+    if v >= s["chest"]:
+        return "#DCFCE7"
+    if v >= s["waist"]:
+        return "#FEF9C3"
+    return "#FFFFFF"
+
+def energy_bg(energy_kj, cfg):
+    s = get_scale(cfg).get("energy_kj", DEFAULT_COLOR_SCALE["energy_kj"])
+    v = float(energy_kj) if pd.notna(energy_kj) else 0.0
+    if v >= s["red"]:
+        return "#FECACA"
+    if v >= s["amber"]:
+        return "#FDE68A"
+    if v >= s["green"]:
+        return "#DCFCE7"
+    return "#FFFFFF"
+
+def wind_bg(wt_short):
+    low = str(wt_short).lower()
+    if "glassy" in low:
+        return "#E0F2FE"
+    if "off" in low:
+        return "#DCFCE7"
+    if "cross" in low:
+        return "#FEF9C3"
+    if "on" in low:
+        return "#FECACA"
+    return "#FFFFFF"
+
 def calc_wave_energy_kj(height_m, period_s):
     if pd.isna(height_m) or pd.isna(period_s):
         return 0.0
@@ -192,28 +252,45 @@ c5.metric("Air temp", f"{cur['air_temp_c']:.1f} °C", f"UV {cur['uv_index']:.1f}
 
 st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {tide_txt}  •  **Energy:** {calc_wave_energy_kj(cur['wave_height_m'], cur['wave_period_s']):.0f} kJ")
 
-# === SIMPLIFIED FORECAST (HORIZONTAL: TIME ACROSS TOP, METRICS IN ROWS) ===
+# === SIMPLIFIED FORECAST (HORIZONTAL: TIME ACROSS TOP, COLOUR-CODED ROWS) ===
+cur_e = calc_wave_energy_kj(cur["wave_height_m"], cur["wave_period_s"])
+cur_pills = (
+    "<div style='display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 14px 0; font-size:13px; font-weight:600;'>"
+    f"<span style='background:{stars_bg(stars, cfg)}; padding:4px 10px; border-radius:999px; border:1px solid #d0d7de;'>Rating: {stars:.1f} ★</span>"
+    f"<span style='background:{swell_bg(cur['wave_height_m'], cfg)}; padding:4px 10px; border-radius:999px; border:1px solid #d0d7de;'>Swell: {cur['wave_height_m']:.1f}m @ {cur['wave_period_s']:.0f}s</span>"
+    f"<span style='background:{energy_bg(cur_e, cfg)}; padding:4px 10px; border-radius:999px; border:1px solid #d0d7de;'>Energy: {cur_e:.0f} kJ</span>"
+    f"<span style='background:{wind_bg(w_type)}; padding:4px 10px; border-radius:999px; border:1px solid #d0d7de;'>Wind: {w_type}</span>"
+    "</div>"
+)
+st.markdown(cur_pills, unsafe_allow_html=True)
+
 st.subheader("Forecast")
 
 two_days_out = (now_local + pd.Timedelta(days=2)).normalize()
 fc_items = []
 
-# 1. Next 2 days: 06:00, 09:00, 12:00, 15:00, 18:00 slots
 fc_near = sdf[(sdf["dt_local"] >= now_local - pd.Timedelta(hours=1)) & (sdf["dt_local"] < two_days_out)].copy()
 fc_near = fc_near[fc_near["dt_local"].dt.hour.isin([6, 9, 12, 15, 18])]
 for _, r in fc_near.iterrows():
     st_r, wt_dir = score_conditions(r, cfg)
     wt_short = short_wind_type(wt_dir, r.get("wind_speed_kmh"))
+    h_val = float(r["wave_height_m"])
+    p_val = float(r["wave_period_s"])
+    e_val = calc_wave_energy_kj(h_val, p_val)
     fc_items.append({
         "time": r["dt_local"].strftime("%a %d<br>%H:%M"),
         "stars": f"{st_r:.1f} ★",
-        "size": body_scale_label(float(r["wave_height_m"]), float(r["wave_period_s"]), cfg.get("size_multiplier", 1.0)),
-        "swell": f"{r['wave_height_m']:.1f}m @ {r['wave_period_s']:.0f}s",
-        "energy": f"{calc_wave_energy_kj(r['wave_height_m'], r['wave_period_s']):.0f} kJ",
+        "stars_bg": stars_bg(st_r, cfg),
+        "size": body_scale_label(h_val, p_val, cfg.get("size_multiplier", 1.0)),
+        "size_bg": swell_bg(h_val, cfg),
+        "swell": f"{h_val:.1f}m @ {p_val:.0f}s",
+        "swell_bg": swell_bg(h_val, cfg),
+        "energy": f"{e_val:.0f} kJ",
+        "energy_bg": energy_bg(e_val, cfg),
         "wind": f"{wind_badge_svg(r.get('wind_speed_kmh'), r.get('wind_direction'))}<div style='font-size:12px; margin-top:2px;'>{wt_short}</div>",
+        "wind_bg": wind_bg(wt_short),
     })
 
-# 2. Day 2 onwards: AM (06:00-11:00) & PM (12:00-18:00) windows
 fc_future = sdf[sdf["dt_local"] >= two_days_out].copy()
 fc_future["date"] = fc_future["dt_local"].dt.normalize()
 fc_future["hour"] = fc_future["dt_local"].dt.hour
@@ -237,22 +314,30 @@ for (d, win), grp in fc_future.groupby(["date", "window"], sort=True):
 
     st_r, wt_dir = score_conditions(mid_row, cfg)
     wt_short = short_wind_type(wt_dir, mid_row.get("wind_speed_kmh"))
+    h_val = float(mid_row["wave_height_m"])
+    p_val = float(mid_row["wave_period_s"])
+    e_val = calc_wave_energy_kj(h_val, p_val)
     fc_items.append({
         "time": f"{d.strftime('%a %d')}<br>{win}",
         "stars": f"{st_r:.1f} ★",
-        "size": body_scale_label(float(mid_row["wave_height_m"]), float(mid_row["wave_period_s"]), cfg.get("size_multiplier", 1.0)),
-        "swell": f"{mid_row['wave_height_m']:.1f}m @ {mid_row['wave_period_s']:.0f}s",
-        "energy": f"{calc_wave_energy_kj(mid_row['wave_height_m'], mid_row['wave_period_s']):.0f} kJ",
+        "stars_bg": stars_bg(st_r, cfg),
+        "size": body_scale_label(h_val, p_val, cfg.get("size_multiplier", 1.0)),
+        "size_bg": swell_bg(h_val, cfg),
+        "swell": f"{h_val:.1f}m @ {p_val:.0f}s",
+        "swell_bg": swell_bg(h_val, cfg),
+        "energy": f"{e_val:.0f} kJ",
+        "energy_bg": energy_bg(e_val, cfg),
         "wind": f"{wind_badge_svg(mid_row.get('wind_speed_kmh'), mid_row.get('wind_direction'))}<div style='font-size:12px; margin-top:2px;'>{wt_short}</div>",
+        "wind_bg": wind_bg(wt_short),
     })
 
 if fc_items:
     sticky_th = "position:sticky; left:0; background:#ffffff; z-index:2; text-align:left; padding:8px 10px; border-right:2px solid #e6e9ef; white-space:nowrap;"
-    cell_style = "padding:8px 10px; text-align:center; white-space:nowrap;"
-    header_cells = "".join(f"<th style='{cell_style} border-bottom:2px solid #111111;'>{item['time']}</th>" for item in fc_items)
+    cell_style = "padding:8px 10px; text-align:center; white-space:nowrap; color:#111111;"
+    header_cells = "".join(f"<th style='{cell_style} border-bottom:2px solid #111111; background:#ffffff;'>{item['time']}</th>" for item in fc_items)
 
-    def metric_row(label, key):
-        cells = "".join(f"<td style='{cell_style}'>{item[key]}</td>" for item in fc_items)
+    def metric_row(label, key, bg_key):
+        cells = "".join(f"<td style='{cell_style} background:{item[bg_key]};'>{item[key]}</td>" for item in fc_items)
         return f"<tr style='border-bottom:1px solid #e6e9ef;'><th style='{sticky_th}'>{label}</th>{cells}</tr>"
 
     table_html = (
@@ -260,11 +345,11 @@ if fc_items:
         "<table style='border-collapse:collapse; font-size:13px; width:100%;'>"
         f"<thead><tr><th style='{sticky_th} border-bottom:2px solid #111111;'>Time</th>{header_cells}</tr></thead>"
         "<tbody>"
-        + metric_row("Stars", "stars")
-        + metric_row("Size", "size")
-        + metric_row("Swell", "swell")
-        + metric_row("Energy", "energy")
-        + metric_row("Wind (kph)", "wind")
+        + metric_row("Stars", "stars", "stars_bg")
+        + metric_row("Size", "size", "size_bg")
+        + metric_row("Swell", "swell", "swell_bg")
+        + metric_row("Energy", "energy", "energy_bg")
+        + metric_row("Wind (kph)", "wind", "wind_bg")
         + "</tbody></table></div>"
     )
     clean_html = "".join(line.strip() for line in table_html.splitlines())
