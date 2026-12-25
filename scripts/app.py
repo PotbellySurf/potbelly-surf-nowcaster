@@ -65,8 +65,7 @@ def load_latest_water_temps():
                     val = pd.to_numeric(r[temp_col], errors="coerce")
                     if pd.notna(val):
                         key = str(r[spot_col]).strip().lower()
-                        if key not in temps:
-                            temps[key] = float(val)
+                        temps[key] = float(val)
             elif temp_col:
                 # Single-series CSV fallback
                 vals = pd.to_numeric(df[temp_col], errors="coerce").dropna()
