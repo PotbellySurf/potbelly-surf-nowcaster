@@ -192,24 +192,11 @@ c5.metric("Air temp", f"{cur['air_temp_c']:.1f} °C", f"UV {cur['uv_index']:.1f}
 
 st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {tide_txt}  •  **Energy:** {calc_wave_energy_kj(cur['wave_height_m'], cur['wave_period_s']):.0f} kJ")
 
-# === SIMPLIFIED FORECAST (NEXT 2 DAYS: 3-HOURLY; DAY 2+: AM & PM WINDOWS) ===
+# === SIMPLIFIED FORECAST (HORIZONTAL: TIME ACROSS TOP, METRICS IN ROWS) ===
 st.subheader("Forecast")
 
 two_days_out = (now_local + pd.Timedelta(days=2)).normalize()
-rows_html = []
-
-def build_row_html(time_lbl, st_r, size_lbl, swell_lbl, pwr_lbl, w_spd, w_deg, wt_short):
-    badge = wind_badge_svg(w_spd, w_deg)
-    return f"""
-    <tr style="border-bottom:1px solid #e6e9ef;">
-      <td style="padding:8px 6px; white-space:nowrap;">{time_lbl}</td>
-      <td style="padding:8px 6px; white-space:nowrap;">{st_r:.1f} ★</td>
-      <td style="padding:8px 6px;">{size_lbl}</td>
-      <td style="padding:8px 6px; white-space:nowrap;">{swell_lbl}</td>
-      <td style="padding:8px 6px; white-space:nowrap;">{pwr_lbl}</td>
-      <td style="padding:4px 6px; white-space:nowrap;">{badge}<span style="margin-left:6px; font-size:13px;">{wt_short}</span></td>
-    </tr>
-    """
+fc_items = []
 
 # 1. Next 2 days: 06:00, 09:00, 12:00, 15:00, 18:00 slots
 fc_near = sdf[(sdf["dt_local"] >= now_local - pd.Timedelta(hours=1)) & (sdf["dt_local"] < two_days_out)].copy()
@@ -217,16 +204,14 @@ fc_near = fc_near[fc_near["dt_local"].dt.hour.isin([6, 9, 12, 15, 18])]
 for _, r in fc_near.iterrows():
     st_r, wt_dir = score_conditions(r, cfg)
     wt_short = short_wind_type(wt_dir, r.get("wind_speed_kmh"))
-    rows_html.append(build_row_html(
-        r["dt_local"].strftime("%a %d %b %H:%M"),
-        st_r,
-        body_scale_label(float(r["wave_height_m"]), float(r["wave_period_s"]), cfg.get("size_multiplier", 1.0)),
-        f"{r['wave_height_m']:.1f}m @ {r['wave_period_s']:.0f}s",
-        f"{calc_wave_energy_kj(r['wave_height_m'], r['wave_period_s']):.0f} kJ",
-        r.get("wind_speed_kmh"),
-        r.get("wind_direction"),
-        wt_short,
-    ))
+    fc_items.append({
+        "time": r["dt_local"].strftime("%a %d<br>%H:%M"),
+        "stars": f"{st_r:.1f} ★",
+        "size": body_scale_label(float(r["wave_height_m"]), float(r["wave_period_s"]), cfg.get("size_multiplier", 1.0)),
+        "swell": f"{r['wave_height_m']:.1f}m @ {r['wave_period_s']:.0f}s",
+        "energy": f"{calc_wave_energy_kj(r['wave_height_m'], r['wave_period_s']):.0f} kJ",
+        "wind": f"{wind_badge_svg(r.get('wind_speed_kmh'), r.get('wind_direction'))}<div style='font-size:12px; margin-top:2px;'>{wt_short}</div>",
+    })
 
 # 2. Day 2 onwards: AM (06:00-11:00) & PM (12:00-18:00) windows
 fc_future = sdf[sdf["dt_local"] >= two_days_out].copy()
@@ -252,37 +237,36 @@ for (d, win), grp in fc_future.groupby(["date", "window"], sort=True):
 
     st_r, wt_dir = score_conditions(mid_row, cfg)
     wt_short = short_wind_type(wt_dir, mid_row.get("wind_speed_kmh"))
-    rows_html.append(build_row_html(
-        f"{d.strftime('%a %d %b')} {win}",
-        st_r,
-        body_scale_label(float(mid_row["wave_height_m"]), float(mid_row["wave_period_s"]), cfg.get("size_multiplier", 1.0)),
-        f"{mid_row['wave_height_m']:.1f}m @ {mid_row['wave_period_s']:.0f}s",
-        f"{calc_wave_energy_kj(mid_row['wave_height_m'], mid_row['wave_period_s']):.0f} kJ",
-        mid_row.get("wind_speed_kmh"),
-        mid_row.get("wind_direction"),
-        wt_short,
-    ))
+    fc_items.append({
+        "time": f"{d.strftime('%a %d')}<br>{win}",
+        "stars": f"{st_r:.1f} ★",
+        "size": body_scale_label(float(mid_row["wave_height_m"]), float(mid_row["wave_period_s"]), cfg.get("size_multiplier", 1.0)),
+        "swell": f"{mid_row['wave_height_m']:.1f}m @ {mid_row['wave_period_s']:.0f}s",
+        "energy": f"{calc_wave_energy_kj(mid_row['wave_height_m'], mid_row['wave_period_s']):.0f} kJ",
+        "wind": f"{wind_badge_svg(mid_row.get('wind_speed_kmh'), mid_row.get('wind_direction'))}<div style='font-size:12px; margin-top:2px;'>{wt_short}</div>",
+    })
 
-if rows_html:
-    table_html = f"""
-    <div style="overflow-x:auto;">
-      <table style="width:100%; border-collapse:collapse; font-size:14px;">
-        <thead>
-          <tr style="border-bottom:2px solid #111111; text-align:left;">
-            <th style="padding:8px 6px;">Time</th>
-            <th style="padding:8px 6px;">Stars</th>
-            <th style="padding:8px 6px;">Size</th>
-            <th style="padding:8px 6px;">Swell</th>
-            <th style="padding:8px 6px;">Energy</th>
-            <th style="padding:8px 6px;">Wind (kph)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {''.join(rows_html)}
-        </tbody>
-      </table>
-    </div>
-    """
+if fc_items:
+    sticky_th = "position:sticky; left:0; background:#ffffff; z-index:2; text-align:left; padding:8px 10px; border-right:2px solid #e6e9ef; white-space:nowrap;"
+    cell_style = "padding:8px 10px; text-align:center; white-space:nowrap;"
+    header_cells = "".join(f"<th style='{cell_style} border-bottom:2px solid #111111;'>{item['time']}</th>" for item in fc_items)
+
+    def metric_row(label, key):
+        cells = "".join(f"<td style='{cell_style}'>{item[key]}</td>" for item in fc_items)
+        return f"<tr style='border-bottom:1px solid #e6e9ef;'><th style='{sticky_th}'>{label}</th>{cells}</tr>"
+
+    table_html = (
+        "<div style='overflow-x:auto;'>"
+        "<table style='border-collapse:collapse; font-size:13px; width:100%;'>"
+        f"<thead><tr><th style='{sticky_th} border-bottom:2px solid #111111;'>Time</th>{header_cells}</tr></thead>"
+        "<tbody>"
+        + metric_row("Stars", "stars")
+        + metric_row("Size", "size")
+        + metric_row("Swell", "swell")
+        + metric_row("Energy", "energy")
+        + metric_row("Wind (kph)", "wind")
+        + "</tbody></table></div>"
+    )
     clean_html = "".join(line.strip() for line in table_html.splitlines())
     st.markdown(clean_html, unsafe_allow_html=True)
 else:
