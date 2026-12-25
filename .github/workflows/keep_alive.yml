@@ -1,4 +1,4 @@
-name: Keep Streamlit App Awake
+name: Keep Streamlit Apps Awake
 
 on:
   schedule:
@@ -17,24 +17,33 @@ jobs:
         run: |
           pip install playwright
           playwright install chromium
-      - name: Open app and click wake button if sleeping
+      - name: Open apps and click wake button if sleeping
         run: |
           python - << 'PY'
           from playwright.sync_api import sync_playwright
 
-          url = "https://potbelly-surf.streamlit.app/"
+          urls = [
+              "https://potbelly-surf.streamlit.app/",
+              "https://YOUR-MANUAL-APP-URL.streamlit.app/",
+          ]
+
           with sync_playwright() as p:
               browser = p.chromium.launch()
               page = browser.new_page()
-              page.goto(url, wait_until="networkidle", timeout=60000)
-              page.wait_for_timeout(3000)
+              for url in urls:
+                  print(f"Checking {url} ...")
+                  try:
+                      page.goto(url, wait_until="networkidle", timeout=60000)
+                      page.wait_for_timeout(3000)
 
-              btn = page.get_by_role("button", name="Yes, get this app back up!")
-              if btn.is_visible():
-                  print("App was sleeping — clicking wake button...")
-                  btn.click()
-                  page.wait_for_timeout(20000)
-              else:
-                  print("App is already awake!")
+                      btn = page.get_by_role("button", name="Yes, get this app back up!")
+                      if btn.is_visible():
+                          print(f"  -> {url} was sleeping — clicking wake button...")
+                          btn.click()
+                          page.wait_for_timeout(20000)
+                      else:
+                          print(f"  -> {url} is already awake!")
+                  except Exception as e:
+                      print(f"  -> Error checking {url}: {e}")
               browser.close()
           PY
