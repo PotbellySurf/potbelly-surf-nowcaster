@@ -287,3 +287,139 @@ if rows_html:
     st.markdown(clean_html, unsafe_allow_html=True)
 else:
     st.info("No forecast rows available yet.")
+
+# === 24-HOUR TIDE GRAPH ===
+def build_tide_svg(tides_df, tide_zone, now_utc):
+    import math
+    if tides_df is None or tides_df.empty:
+        return None
+    df = tides_df.copy()
+    # Flexible column matching for tides_extremes.csv
+    cols = {c.lower(): c for c in df.columns}
+    zone_col = next((cols[k] for k in cols if "zone" in k), None)
+    time_col = next((cols[k] for k in cols if "time" in k), None)
+    height_col = next((cols[k] for k in cols if "height" in k), None)
+    type_col = next((cols[k] for k in cols if "type" in k), None)
+    if not (time_col and height_col):
+        return None
+    if zone_col:
+        df = df[df[zone_col].astype(str).str.lower() == str(tide_zone).lower()]
+    if df.empty:
+        return None
+
+    df["dt_utc"] = pd.to_datetime(df[time_col], utc=True, errors="coerce")
+    df["h"] = pd.to_numeric(df[height_col], errors="coerce")
+    df = df.dropna(subset=["dt_utc", "h"]).sort_values("dt_utc")
+
+    t_start = now_utc
+    t_end = now_utc + pd.Timedelta(hours=24)
+
+    # Keep one extreme before start and one after end for smooth edge curves
+    before = df[df["dt_utc"] <= t_start].tail(1)
+    during = df[(df["dt_utc"] > t_start) & (df["dt_utc"] <= t_end)]
+    after = df[df["dt_utc"] > t_end].head(1)
+    pts_df = pd.concat([before, during, after]).drop_duplicates(subset=["dt_utc"]).sort_values("dt_utc")
+    if len(pts_df) < 2 or during.empty:
+        return None
+
+    # Fixed 24h vertical axis scaling (relative to actual min/max drop/rise)
+    h_min = float(pts_df["h"].min())
+    h_max = float(pts_df["h"].max())
+    if h_max - h_min < 0.2:
+        h_min -= 0.2
+        h_max += 0.2
+
+    W, H = 760, 260
+    pad_l, pad_r, pad_t, pad_b = 58, 28, 72, 20
+    plot_w = W - pad_l - pad_r
+    plot_h = H - pad_t - pad_b
+
+    def x_of(ts):
+        frac = (ts - t_start).total_seconds() / (24 * 3600)
+        return pad_l + frac * plot_w
+
+    def y_of(h):
+        frac = (h - h_min) / (h_max - h_min)
+        return pad_t + plot_h - frac * plot_h
+
+    # Build smooth cosine-interpolated curve clipped to [t_start, t_end]
+    samples = []
+    rows_list = list(pts_df.itertuples(index=False))
+    for i in range(len(rows_list) - 1):
+        t0, h0 = rows_list[i].dt_utc, float(rows_list[i].h)
+        t1, h1 = rows_list[i + 1].dt_utc, float(rows_list[i + 1].h)
+        steps = 28
+        for s in range(steps + 1):
+            frac = s / steps
+            ts = t0 + (t1 - t0) * frac
+            if ts < t_start or ts > t_end:
+                continue
+            # Cosine interpolation matches natural tide sine wave
+            mu = (1 - math.cos(frac * math.pi)) / 2
+            hv = h0 * (1 - mu) + h1 * mu
+            samples.append((x_of(ts), y_of(hv)))
+
+    if len(samples) < 2:
+        return None
+
+    line_d = "M " + " L ".join(f"{x:.1f},{y:.1f}" for x, y in samples)
+    area_d = f"{line_d} L {samples[-1][0]:.1f},{pad_t + plot_h:.1f} L {samples[0][0]:.1f},{pad_t + plot_h:.1f} Z"
+
+    # Y-axis labels (6 ticks from h_min to h_max)
+    y_ticks_svg = []
+    for k in range(6):
+        hv = h_min + (h_max - h_min) * (k / 5)
+        yy = y_of(hv)
+        y_ticks_svg.append(
+            f'<text x="{pad_l - 10}" y="{yy + 4:.1f}" text-anchor="end" fill="#111111" font-size="12" font-family="Baloo Tamma 2, sans-serif">{hv:.1f} m</text>'
+            f'<line x1="{pad_l - 5}" y1="{yy:.1f}" x2="{pad_l}" y2="{yy:.1f}" stroke="#111111" stroke-width="1"/>'
+        )
+
+    # Vertical arrows + time/height labels at each extreme inside next 24h
+    markers_svg = []
+    for _, r in during.iterrows():
+        ts_local = r["dt_utc"].tz_convert("Africa/Johannesburg")
+        time_lbl = ts_local.strftime("%-I:%M%p")
+        hv = float(r["h"])
+        xx = x_of(r["dt_utc"])
+        yy = y_of(hv)
+        t_type = str(r[type_col]).lower() if type_col and pd.notna(r[type_col]) else ("high" if hv >= (h_min + h_max) / 2 else "low")
+        is_high = "high" in t_type
+        color = "#4C9ED9" if is_high else "#1B8A8F"
+        top_y = pad_t - 6
+        bot_y = pad_t + plot_h
+        if is_high:
+            arrow = f'<line x1="{xx:.1f}" y1="{bot_y:.1f}" x2="{xx:.1f}" y2="{yy + 2:.1f}" stroke="#111111" stroke-width="1.6"/>'                     f'<polygon points="{xx:.1f},{yy - 7:.1f} {xx - 5:.1f},{yy + 3:.1f} {xx + 5:.1f},{yy + 3:.1f}" fill="#111111"/>'
+        else:
+            arrow = f'<line x1="{xx:.1f}" y1="{top_y:.1f}" x2="{xx:.1f}" y2="{yy - 2:.1f}" stroke="#111111" stroke-width="1.6"/>'                     f'<polygon points="{xx:.1f},{yy + 6:.1f} {xx - 5:.1f},{yy - 4:.1f} {xx + 5:.1f},{yy - 4:.1f}" fill="#111111"/>'
+        markers_svg.append(
+            f'<text x="{xx:.1f}" y="26" text-anchor="middle" fill="{color}" font-size="14" font-weight="700" font-family="Baloo Tamma 2, sans-serif">{time_lbl}</text>'
+            f'<text x="{xx:.1f}" y="46" text-anchor="middle" fill="#111111" font-size="13" font-weight="600" font-family="Baloo Tamma 2, sans-serif">{hv:.1f} m</text>'
+            f'{arrow}'
+        )
+
+    svg = (
+        f'<div style="width:100%; overflow-x:auto;">'
+        f'<svg viewBox="0 0 {W} {H}" style="width:100%; max-width:760px; height:auto; display:block;">'
+        f'<defs>'
+        f'<linearGradient id="tideGrad" x1="0" y1="0" x2="0" y2="1">'
+        f'<stop offset="0%" stop-color="#4C9ED9" stop-opacity="0.82"/>'
+        f'<stop offset="100%" stop-color="#4C9ED9" stop-opacity="0.06"/>'
+        f'</linearGradient>'
+        f'</defs>'
+        f'<path d="{area_d}" fill="url(#tideGrad)"/>'
+        f'<path d="{line_d}" fill="none" stroke="#2D7FBF" stroke-width="2"/>'
+        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{W - pad_r}" y2="{pad_t + plot_h}" stroke="#d0d7de" stroke-width="1"/>'
+        f'{"".join(y_ticks_svg)}'
+        f'{"".join(markers_svg)}'
+        f'</svg>'
+        f'</div>'
+    )
+    return svg
+
+st.subheader("Tide (Next 24 Hours)")
+tide_svg = build_tide_svg(tides_df, cfg["tide_zone"], pd.Timestamp.now(tz="UTC"))
+if tide_svg:
+    st.markdown(tide_svg, unsafe_allow_html=True)
+else:
+    st.info("Not enough tide data available for the next 24 hours.")
