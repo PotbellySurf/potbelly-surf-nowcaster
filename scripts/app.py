@@ -12,6 +12,42 @@ from surf_scoring import body_scale_label, next_tide_summary, score_conditions, 
 
 tab_icon_path = os.path.join(BASE_DIR, "assets", "apple-touch-icon.png")
 logo_path = os.path.join(BASE_DIR, "assets", "potbelly_icon.svg")
+
+def deg_to_compass(deg):
+    if pd.isna(deg):
+        return "—"
+    dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+            "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
+    return dirs[int((float(deg) + 11.25) / 22.5) % 16]
+
+def short_wind_type(wt, speed_kmh=None):
+    if speed_kmh is not None and pd.notna(speed_kmh) and float(speed_kmh) < 8:
+        return "Glassy"
+    if not wt:
+        return ""
+    s = str(wt).strip()
+    low = s.lower()
+    if "off" in low:
+        return "Off"
+    if "on" in low:
+        return "On"
+    if "cross" in low:
+        return "Cross"
+    return s.replace("-shore", "").replace("shore", "").strip()
+
+def wind_badge_svg(speed_kmh, deg):
+    spd = f"{float(speed_kmh):.0f}" if pd.notna(speed_kmh) else "—"
+    rot = (float(deg) + 180) % 360 if pd.notna(deg) else 0
+    return f"""
+    <svg width="38" height="38" viewBox="0 0 40 40" style="vertical-align:middle;">
+      <g transform="rotate({rot} 20 20)">
+        <polygon points="20,4 14,13 26,13" fill="#111111"/>
+      </g>
+      <circle cx="20" cy="20" r="12" fill="#111111"/>
+      <text x="20" y="24" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="Baloo Tamma 2, sans-serif">{spd}</text>
+    </svg>
+    """
+
 st.set_page_config(page_title="Potbelly Surf Nowcaster", page_icon=tab_icon_path if os.path.exists(tab_icon_path) else "🌊", layout="wide")
 
 st.markdown(
@@ -130,6 +166,8 @@ sdf["diff"] = (sdf["dt_local"] - now_local).abs()
 cur = sdf.sort_values("diff").iloc[0]
 
 stars, w_type = score_conditions(cur, cfg)
+w_type = short_wind_type(w_type, cur.get("wind_speed_kmh"))
+cur_wind_dir = deg_to_compass(cur.get("wind_direction"))
 scale_lbl = body_scale_label(float(cur["wave_height_m"]), float(cur["wave_period_s"]), cfg.get("size_multiplier", 1.0))
 tide_txt = next_tide_summary(tides_df, cfg["tide_zone"], pd.Timestamp.now(tz="UTC"))
 
@@ -142,11 +180,11 @@ wt_sub = wetsuit_rec(spot_wt) if spot_wt is not None else "Calibrating"
 c1, c2, c3, c4, c5 = st.columns(5)
 c1.metric("Rating", f"{stars:.1f} / 5.0 ★", f"{w_type}")
 c2.metric("Wave size", scale_lbl, f"{cur['wave_height_m']:.1f}m @ {cur['wave_period_s']:.0f}s")
-c3.metric("Wind", f"{cur['wind_speed_kmh']:.0f} km/h", f"Gusts {cur['wind_gusts_kmh']:.0f} km/h")
+c3.metric("Wind", f"{cur['wind_speed_kmh']:.0f} km/h", f"{cur_wind_dir}")
 c4.metric("Water temp", wt_display, wt_sub)
 c5.metric("Air temp", f"{cur['air_temp_c']:.1f} °C", f"UV {cur['uv_index']:.1f}")
 
-st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {tide_txt}  •  **Power:** {cur['wave_power_kw_m']:.0f} kW/m")
+st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {tide_txt}  •  **Power:** {cur['wave_power_kw_m']:.0f} kJ")
 
 # === SIMPLIFIED FORECAST (NEXT 2 DAYS: 3-HOURLY; DAY 2+: AM & PM WINDOWS) ===
 st.subheader("Forecast")
