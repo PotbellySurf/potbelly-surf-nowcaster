@@ -152,22 +152,37 @@ st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {tide_txt}  �
 st.subheader("Forecast")
 
 two_days_out = (now_local + pd.Timedelta(days=2)).normalize()
-rows = []
+rows_html = []
+
+def build_row_html(time_lbl, st_r, size_lbl, swell_lbl, pwr_lbl, w_spd, w_deg, wt_short):
+    badge = wind_badge_svg(w_spd, w_deg)
+    return f"""
+    <tr style="border-bottom:1px solid #e6e9ef;">
+      <td style="padding:8px 6px; white-space:nowrap;">{time_lbl}</td>
+      <td style="padding:8px 6px; white-space:nowrap;">{st_r:.1f} ★</td>
+      <td style="padding:8px 6px;">{size_lbl}</td>
+      <td style="padding:8px 6px; white-space:nowrap;">{swell_lbl}</td>
+      <td style="padding:8px 6px; white-space:nowrap;">{pwr_lbl}</td>
+      <td style="padding:4px 6px; white-space:nowrap;">{badge}<span style="margin-left:6px; font-size:13px;">{wt_short}</span></td>
+    </tr>
+    """
 
 # 1. Next 2 days: 06:00, 09:00, 12:00, 15:00, 18:00 slots
 fc_near = sdf[(sdf["dt_local"] >= now_local - pd.Timedelta(hours=1)) & (sdf["dt_local"] < two_days_out)].copy()
 fc_near = fc_near[fc_near["dt_local"].dt.hour.isin([6, 9, 12, 15, 18])]
 for _, r in fc_near.iterrows():
     st_r, wt_dir = score_conditions(r, cfg)
-    row_wt = r["water_temp_c"] if "water_temp_c" in r and pd.notna(r["water_temp_c"]) else spot_wt
-    rows.append({
-        "Time": r["dt_local"].strftime("%a %d %b %H:%M"),
-        "Stars": f"{st_r:.1f} ★",
-        "Size": body_scale_label(float(r["wave_height_m"]), float(r["wave_period_s"]), cfg.get("size_multiplier", 1.0)),
-        "Swell": f"{r['wave_height_m']:.1f}m @ {r['wave_period_s']:.0f}s",
-        "Wind": f"{r['wind_speed_kmh']:.0f} km/h ({wt_dir})",
-        "Water temp": f"{row_wt:.1f} °C" if row_wt is not None else "—",
-    })
+    wt_short = short_wind_type(wt_dir, r.get("wind_speed_kmh"))
+    rows_html.append(build_row_html(
+        r["dt_local"].strftime("%a %d %b %H:%M"),
+        st_r,
+        body_scale_label(float(r["wave_height_m"]), float(r["wave_period_s"]), cfg.get("size_multiplier", 1.0)),
+        f"{r['wave_height_m']:.1f}m @ {r['wave_period_s']:.0f}s",
+        f"{r['wave_power_kw_m']:.0f} kJ",
+        r.get("wind_speed_kmh"),
+        r.get("wind_direction"),
+        wt_short,
+    ))
 
 # 2. Day 2 onwards: AM (06:00-11:00) & PM (12:00-18:00) windows
 fc_future = sdf[sdf["dt_local"] >= two_days_out].copy()
@@ -189,20 +204,41 @@ for (d, win), grp in fc_future.groupby(["date", "window"], sort=True):
     mid_row["wave_height_m"] = grp["wave_height_m"].mean()
     mid_row["wave_period_s"] = grp["wave_period_s"].mean()
     mid_row["wind_speed_kmh"] = grp["wind_speed_kmh"].mean()
+    mid_row["wave_power_kw_m"] = grp["wave_power_kw_m"].mean()
 
     st_r, wt_dir = score_conditions(mid_row, cfg)
-    row_wt = grp["water_temp_c"].mean() if "water_temp_c" in grp and grp["water_temp_c"].notna().any() else spot_wt
+    wt_short = short_wind_type(wt_dir, mid_row.get("wind_speed_kmh"))
+    rows_html.append(build_row_html(
+        f"{d.strftime('%a %d %b')} {win}",
+        st_r,
+        body_scale_label(float(mid_row["wave_height_m"]), float(mid_row["wave_period_s"]), cfg.get("size_multiplier", 1.0)),
+        f"{mid_row['wave_height_m']:.1f}m @ {mid_row['wave_period_s']:.0f}s",
+        f"{mid_row['wave_power_kw_m']:.0f} kJ",
+        mid_row.get("wind_speed_kmh"),
+        mid_row.get("wind_direction"),
+        wt_short,
+    ))
 
-    rows.append({
-        "Time": f"{d.strftime('%a %d %b')} {win}",
-        "Stars": f"{st_r:.1f} ★",
-        "Size": body_scale_label(float(mid_row["wave_height_m"]), float(mid_row["wave_period_s"]), cfg.get("size_multiplier", 1.0)),
-        "Swell": f"{mid_row['wave_height_m']:.1f}m @ {mid_row['wave_period_s']:.0f}s",
-        "Wind": f"{mid_row['wind_speed_kmh']:.0f} km/h ({wt_dir})",
-        "Water temp": f"{row_wt:.1f} °C" if row_wt is not None else "—",
-    })
-
-if rows:
-    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+if rows_html:
+    table_html = f"""
+    <div style="overflow-x:auto;">
+      <table style="width:100%; border-collapse:collapse; font-size:14px;">
+        <thead>
+          <tr style="border-bottom:2px solid #111111; text-align:left;">
+            <th style="padding:8px 6px;">Time</th>
+            <th style="padding:8px 6px;">Stars</th>
+            <th style="padding:8px 6px;">Size</th>
+            <th style="padding:8px 6px;">Swell</th>
+            <th style="padding:8px 6px;">Power</th>
+            <th style="padding:8px 6px;">Wind (kph)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {''.join(rows_html)}
+        </tbody>
+      </table>
+    </div>
+    """
+    st.markdown(table_html, unsafe_allow_html=True)
 else:
     st.info("No forecast rows available yet.")
