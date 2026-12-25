@@ -13,6 +13,12 @@ from surf_scoring import body_scale_label, next_tide_summary, score_conditions, 
 tab_icon_path = os.path.join(BASE_DIR, "assets", "apple-touch-icon.png")
 logo_path = os.path.join(BASE_DIR, "assets", "potbelly_icon.svg")
 
+
+def calc_wave_energy_kj(height_m, period_s):
+    if pd.isna(height_m) or pd.isna(period_s):
+        return 0.0
+    return 0.78 * (float(height_m) ** 2) * (float(period_s) ** 2)
+
 def deg_to_compass(deg):
     if pd.isna(deg):
         return "—"
@@ -184,7 +190,7 @@ c3.metric("Wind", f"{cur['wind_speed_kmh']:.0f} km/h", f"{cur_wind_dir}")
 c4.metric("Water temp", wt_display, wt_sub)
 c5.metric("Air temp", f"{cur['air_temp_c']:.1f} °C", f"UV {cur['uv_index']:.1f}")
 
-st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {tide_txt}  •  **Power:** {cur['wave_power_kw_m']:.0f} kJ")
+st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {tide_txt}  •  **Energy:** {calc_wave_energy_kj(cur['wave_height_m'], cur['wave_period_s']):.0f} kJ")
 
 # === SIMPLIFIED FORECAST (NEXT 2 DAYS: 3-HOURLY; DAY 2+: AM & PM WINDOWS) ===
 st.subheader("Forecast")
@@ -216,7 +222,7 @@ for _, r in fc_near.iterrows():
         st_r,
         body_scale_label(float(r["wave_height_m"]), float(r["wave_period_s"]), cfg.get("size_multiplier", 1.0)),
         f"{r['wave_height_m']:.1f}m @ {r['wave_period_s']:.0f}s",
-        f"{r['wave_power_kw_m']:.0f} kJ",
+        f"{calc_wave_energy_kj(r['wave_height_m'], r['wave_period_s']):.0f} kJ",
         r.get("wind_speed_kmh"),
         r.get("wind_direction"),
         wt_short,
@@ -251,7 +257,7 @@ for (d, win), grp in fc_future.groupby(["date", "window"], sort=True):
         st_r,
         body_scale_label(float(mid_row["wave_height_m"]), float(mid_row["wave_period_s"]), cfg.get("size_multiplier", 1.0)),
         f"{mid_row['wave_height_m']:.1f}m @ {mid_row['wave_period_s']:.0f}s",
-        f"{mid_row['wave_power_kw_m']:.0f} kJ",
+        f"{calc_wave_energy_kj(mid_row['wave_height_m'], mid_row['wave_period_s']):.0f} kJ",
         mid_row.get("wind_speed_kmh"),
         mid_row.get("wind_direction"),
         wt_short,
@@ -267,7 +273,7 @@ if rows_html:
             <th style="padding:8px 6px;">Stars</th>
             <th style="padding:8px 6px;">Size</th>
             <th style="padding:8px 6px;">Swell</th>
-            <th style="padding:8px 6px;">Power</th>
+            <th style="padding:8px 6px;">Energy</th>
             <th style="padding:8px 6px;">Wind (kph)</th>
           </tr>
         </thead>
