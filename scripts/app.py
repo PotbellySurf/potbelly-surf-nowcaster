@@ -283,6 +283,7 @@ if rows_html:
       </table>
     </div>
     """
-    st.markdown(table_html, unsafe_allow_html=True)
+    clean_html = "".join(line.strip() for line in table_html.splitlines())
+    st.markdown(clean_html, unsafe_allow_html=True)
 else:
     st.info("No forecast rows available yet.")
