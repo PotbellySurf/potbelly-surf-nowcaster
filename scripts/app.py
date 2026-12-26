@@ -256,7 +256,10 @@ with st.expander("⚙️ Manage my breaks", expanded=False):
         st.warning("Select at least one break to keep in your dropdown.")
 
 active_breaks = [b for b in st.session_state["favorite_breaks"] if b in all_breaks] or all_breaks
-selected_spot = st.selectbox("Select Break", spot_options, key="surf_spot_select")
+DESIRED_BREAKS = ["Elandsbaai", "Yzerfontein - Reef", "Yzerfontein - Boneyards", "Yzerfontein - Schaapies", "Melkbosstrand"]
+_avail = list(SPOTS.keys()) if "SPOTS" in globals() else sorted(sdf_all["spot"].unique()) if "sdf_all" in globals() else list(spots_cfg.keys())
+dropdown_breaks = [b for b in DESIRED_BREAKS if b in _avail] or DESIRED_BREAKS
+selected_spot = st.selectbox("Select Break", dropdown_breaks)
 cfg = spots_cfg[selected_spot]
 sdf = fc_df[fc_df["spot"] == selected_spot].copy()
 
