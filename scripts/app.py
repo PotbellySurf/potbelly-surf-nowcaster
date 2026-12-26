@@ -219,7 +219,7 @@ preferred_order = [
     "Llandudno",
 ]
 spot_options = [s for s in preferred_order if s in spots_cfg] + [s for s in spots_cfg.keys() if s not in preferred_order]
-selected_# === CUSTOMIZABLE BREAKS DROPDOWN ===
+# === CUSTOMIZABLE BREAKS DROPDOWN ===
 all_breaks = list(SPOTS.keys()) if "SPOTS" in globals() else sorted(sdf_all["spot"].unique()) if "sdf_all" in globals() else list(spots_cfg.keys())
 # Read saved breaks from URL query params (?breaks=Spot1,Spot2)
 if "favorite_breaks" not in st.session_state:
@@ -248,7 +248,7 @@ with st.expander("⚙️ Manage my breaks", expanded=False):
         st.warning("Select at least one break to keep in your dropdown.")
 
 active_breaks = [b for b in st.session_state["favorite_breaks"] if b in all_breaks] or all_breaks
-spot = st.selectbox("Select Break", spot_options, key="surf_spot_select")
+selected_spot = st.selectbox("Select Break", spot_options, key="surf_spot_select")
 cfg = spots_cfg[selected_spot]
 sdf = fc_df[fc_df["spot"] == selected_spot].copy()
 
