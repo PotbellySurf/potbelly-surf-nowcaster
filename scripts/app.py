@@ -442,6 +442,13 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
     during = df[(df["dt_utc"] > t_start) & (df["dt_utc"] <= t_end)]
     after = df[df["dt_utc"] > t_end].head(1)
     pts_df = pd.concat([before, during, after]).drop_duplicates(subset=["dt_utc"]).sort_values("dt_utc")
+    # If tides_extremes.csv starts mid-day, synthesize prior extremes backward (~6h12m half-cycle) so the curve fills from 00:00
+    while len(pts_df) >= 2 and pts_df["dt_utc"].min() > t_start:
+        _first_t = pts_df["dt_utc"].iloc[0]
+        _first_h = float(pts_df["h"].iloc[0])
+        _second_h = float(pts_df["h"].iloc[1])
+        _prev_row = pd.DataFrame([{"dt_utc": _first_t - pd.Timedelta(minutes=372), "h": _second_h}])
+        pts_df = pd.concat([_prev_row, pts_df], ignore_index=True).sort_values("dt_utc")
     if len(pts_df) < 2 or during.empty:
         return None
 
@@ -452,8 +459,8 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
         h_min -= 0.2
         h_max += 0.2
 
-    W, H = 760, 300
-    pad_l, pad_r, pad_t, pad_b = 82, 34, 92, 24
+    W, H = 760, 336
+    pad_l, pad_r, pad_t, pad_b = 82, 34, 92, 60
     plot_w = W - pad_l - pad_r
     plot_h = H - pad_t - pad_b
 
@@ -568,6 +575,7 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
         f'{now_line_svg}'
         f'</svg>'
         f'</div>'
+        f'<div style="height: 24px;"></div>'
     )
     return svg
 
