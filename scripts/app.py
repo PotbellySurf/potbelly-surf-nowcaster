@@ -221,18 +221,29 @@ preferred_order = [
 spot_options = [s for s in preferred_order if s in spots_cfg] + [s for s in spots_cfg.keys() if s not in preferred_order]
 selected_# === CUSTOMIZABLE BREAKS DROPDOWN ===
 all_breaks = list(SPOTS.keys()) if "SPOTS" in globals() else sorted(sdf_all["spot"].unique()) if "sdf_all" in globals() else list(spots_cfg.keys())
+# Read saved breaks from URL query params (?breaks=Spot1,Spot2)
 if "favorite_breaks" not in st.session_state:
-    st.session_state["favorite_breaks"] = all_breaks.copy()
+    qp_breaks = st.query_params.get("breaks", "")
+    if qp_breaks:
+        parsed = [b.strip() for b in qp_breaks.split(",") if b.strip() in all_breaks]
+        st.session_state["favorite_breaks"] = parsed if parsed else all_breaks.copy()
+    else:
+        st.session_state["favorite_breaks"] = all_breaks.copy()
 
 with st.expander("⚙️ Manage my breaks", expanded=False):
     selected_favs = st.multiselect(
-        "Choose which breaks appear in your dropdown:",
+        "Choose which breaks appear in your dropdown (bookmark the URL to save):",
         options=all_breaks,
         default=[b for b in st.session_state["favorite_breaks"] if b in all_breaks] or all_breaks,
         key="manage_breaks_expander",
     )
     if selected_favs:
         st.session_state["favorite_breaks"] = selected_favs
+        if set(selected_favs) == set(all_breaks):
+            if "breaks" in st.query_params:
+                del st.query_params["breaks"]
+        else:
+            st.query_params["breaks"] = ",".join(selected_favs)
     else:
         st.warning("Select at least one break to keep in your dropdown.")
 
