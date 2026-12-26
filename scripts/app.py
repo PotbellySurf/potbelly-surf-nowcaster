@@ -415,8 +415,8 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
         h_min -= 0.2
         h_max += 0.2
 
-    W, H = 760, 260
-    pad_l, pad_r, pad_t, pad_b = 58, 28, 72, 20
+    W, H = 760, 300
+    pad_l, pad_r, pad_t, pad_b = 82, 34, 92, 24
     plot_w = W - pad_l - pad_r
     plot_h = H - pad_t - pad_b
 
@@ -457,7 +457,7 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
         hv = h_min + (h_max - h_min) * (k / 5)
         yy = y_of(hv)
         y_ticks_svg.append(
-            f'<text x="{pad_l - 10}" y="{yy + 4:.1f}" text-anchor="end" fill="#111111" font-size="12" font-family="Baloo Tamma 2, sans-serif">{hv:.1f} m</text>'
+            f'<text x="{pad_l - 10}" y="{yy + 4:.1f}" text-anchor="end" fill="#111111" font-size="19" font-weight="600" font-family="Baloo Tamma 2, sans-serif">{hv:.1f} m</text>'
             f'<line x1="{pad_l - 5}" y1="{yy:.1f}" x2="{pad_l}" y2="{yy:.1f}" stroke="#111111" stroke-width="1"/>'
         )
 
@@ -479,8 +479,8 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
         else:
             arrow = f'<line x1="{xx:.1f}" y1="{top_y:.1f}" x2="{xx:.1f}" y2="{yy - 2:.1f}" stroke="#111111" stroke-width="1.6"/>'                     f'<polygon points="{xx:.1f},{yy + 6:.1f} {xx - 5:.1f},{yy - 4:.1f} {xx + 5:.1f},{yy - 4:.1f}" fill="#111111"/>'
         markers_svg.append(
-            f'<text x="{xx:.1f}" y="26" text-anchor="middle" fill="{color}" font-size="14" font-weight="700" font-family="Baloo Tamma 2, sans-serif">{time_lbl}</text>'
-            f'<text x="{xx:.1f}" y="46" text-anchor="middle" fill="#111111" font-size="13" font-weight="600" font-family="Baloo Tamma 2, sans-serif">{hv:.1f} m</text>'
+            f'<text x="{xx:.1f}" y="34" text-anchor="middle" fill="{color}" font-size="22" font-weight="700" font-family="Baloo Tamma 2, sans-serif">{time_lbl}</text>'
+            f'<text x="{xx:.1f}" y="62" text-anchor="middle" fill="#111111" font-size="21" font-weight="600" font-family="Baloo Tamma 2, sans-serif">{hv:.1f} m</text>'
             f'{arrow}'
         )
 
