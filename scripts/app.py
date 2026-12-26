@@ -518,23 +518,26 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
             f'{arrow}'
         )
 
-    # === CURRENT TIME RED LINE (SAST / UTC+2) ===
+    # === CURRENT TIME RED LINE ===
     now_line_svg = ""
     try:
-        from datetime import datetime, timezone, timedelta
-        _now_sast = datetime.now(timezone(timedelta(hours=2)))
-        _t_min = df[time_col].min()
-        _t_max = df[time_col].max()
-        if pd.notna(_t_min) and pd.notna(_t_max):
-            _now_cmp = (
-                pd.Timestamp(_now_sast).tz_convert(_t_min.tz)
-                if getattr(_t_min, "tz", None) is not None
-                else pd.Timestamp(_now_sast.replace(tzinfo=None))
-            )
-            if _t_min <= _now_cmp <= _t_max:
-                _span = (_t_max - _t_min).total_seconds()
+        _now_ts = pd.Timestamp(now_utc)
+        if _now_ts.tzinfo is None:
+            _now_ts = _now_ts.tz_localize("UTC")
+        # Use the chart's own time window if available, else fall back to df[time_col]
+        _w_start = locals().get("t_start", locals().get("start_utc", locals().get("x_min", None)))
+        _w_end = locals().get("t_end", locals().get("end_utc", locals().get("x_max", None)))
+        if _w_start is not None and _w_end is not None:
+            _ws = pd.Timestamp(_w_start)
+            _we = pd.Timestamp(_w_end)
+            if _ws.tzinfo is None:
+                _ws = _ws.tz_localize("UTC")
+            if _we.tzinfo is None:
+                _we = _we.tz_localize("UTC")
+            if _ws <= _now_ts <= _we:
+                _span = (_we - _ws).total_seconds()
                 if _span > 0:
-                    _nx = pad_l + ((_now_cmp - _t_min).total_seconds() / _span) * (W - pad_l - pad_r)
+                    _nx = pad_l + ((_now_ts - _ws).total_seconds() / _span) * (W - pad_l - pad_r)
                     now_line_svg = (
                         f'<line x1="{_nx:.1f}" y1="{pad_t}" x2="{_nx:.1f}" y2="{pad_t + plot_h}" '
                         f'stroke="#d93025" stroke-width="2.5" stroke-dasharray="6,4"/>'
