@@ -431,8 +431,11 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
     df["h"] = pd.to_numeric(df[height_col], errors="coerce") + tide_lat_offset(tide_zone)
     df = df.dropna(subset=["dt_utc", "h"]).sort_values("dt_utc")
 
-    t_start = now_utc
-    t_end = now_utc + pd.Timedelta(hours=24)
+    # Anchor x-axis to 00:00–24:00 SAST (UTC+2) so the red Now line moves across the day
+    _now_sast = pd.Timestamp(now_utc).tz_convert("Africa/Johannesburg") if pd.Timestamp(now_utc).tzinfo is not None else pd.Timestamp(now_utc, tz="UTC").tz_convert("Africa/Johannesburg")
+    _day_start_sast = _now_sast.normalize()
+    t_start = _day_start_sast.tz_convert("UTC")
+    t_end = t_start + pd.Timedelta(hours=24)
 
     # Keep one extreme before start and one after end for smooth edge curves
     before = df[df["dt_utc"] <= t_start].tail(1)
