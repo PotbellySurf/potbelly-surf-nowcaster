@@ -375,6 +375,22 @@ else:
     st.info("No forecast rows available yet.")
 
 # === 24-HOUR TIDE GRAPH ===
+
+# === TIDE DATUM OFFSET (MSL -> Chart Datum / LAT, positive-only) ===
+TIDE_LAT_OFFSETS = {
+    "west coast": 0.90,
+    "saldanha": 0.90,
+    "cape town": 0.85,
+    "false bay": 0.85,
+}
+
+def tide_lat_offset(tide_zone):
+    z = str(tide_zone).strip().lower()
+    for key, val in TIDE_LAT_OFFSETS.items():
+        if key in z:
+            return val
+    return 0.85
+
 def build_tide_svg(tides_df, tide_zone, now_utc):
     import math
     if tides_df is None or tides_df.empty:
@@ -394,7 +410,7 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
         return None
 
     df["dt_utc"] = pd.to_datetime(df[time_col], utc=True, errors="coerce")
-    df["h"] = pd.to_numeric(df[height_col], errors="coerce")
+    df["h"] = pd.to_numeric(df[height_col], errors="coerce") + tide_lat_offset(tide_zone)
     df = df.dropna(subset=["dt_utc", "h"]).sort_values("dt_utc")
 
     t_start = now_utc
