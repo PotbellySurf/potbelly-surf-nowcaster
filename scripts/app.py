@@ -243,12 +243,29 @@ wt_display = f"{spot_wt:.1f} °C" if spot_wt is not None else "—"
 wt_sub = wetsuit_rec(spot_wt) if spot_wt is not None else "Calibrating"
 
 # === 5-ELEMENT NOWCASTER ===
+# === NOWCASTER METRIC CARDS (NO ↑ ARROWS + CONDITIONAL COLOUR PILLS) ===
+cur_e = calc_wave_energy_kj(cur["wave_height_m"], cur["wave_period_s"])
+cur_size = body_scale_label(float(cur["wave_height_m"]), float(cur["wave_period_s"]), cfg.get("size_multiplier", 1.0))
+wt_str = f"{spot_wt:.1f} °C" if spot_wt is not None else "—"
+wetsuit_str = wetsuit_rec(spot_wt) if spot_wt is not None else "—"
+
+def now_card(label, value, pill_text, pill_bg="#f0f2f6"):
+    return (
+        "<div style='padding:8px 4px;'>"
+        f"<div style='font-size:13px; color:#555555; margin-bottom:2px;'>{label}</div>"
+        f"<div style='font-size:28px; font-weight:700; line-height:1.15; color:#111111;'>{value}</div>"
+        f"<span style='display:inline-block; margin-top:6px; padding:3px 10px; border-radius:999px; "
+        f"background:{pill_bg}; border:1px solid #d0d7de; font-size:13px; font-weight:600; color:#111111;'>"
+        f"{pill_text}</span>"
+        "</div>"
+    )
+
 c1, c2, c3, c4, c5 = st.columns(5)
-c1.metric("Rating", f"{stars:.1f} / 5.0 ★", f"{w_type}")
-c2.metric("Wave size", scale_lbl, f"{cur['wave_height_m']:.1f}m @ {cur['wave_period_s']:.0f}s")
-c3.metric("Wind", f"{cur['wind_speed_kmh']:.0f} km/h", f"{cur_wind_dir}")
-c4.metric("Water temp", wt_display, wt_sub)
-c5.metric("Air temp", f"{cur['air_temp_c']:.1f} °C", f"UV {cur['uv_index']:.1f}")
+c1.markdown(now_card("Rating", f"{stars:.1f} / 5.0 ★", w_type, wind_bg(w_type)), unsafe_allow_html=True)
+c2.markdown(now_card("Wave size", cur_size, f"{cur['wave_height_m']:.1f}m @ {cur['wave_period_s']:.0f}s", swell_bg(cur["wave_height_m"], cfg)), unsafe_allow_html=True)
+c3.markdown(now_card("Wind", f"{cur['wind_speed_kmh']:.0f} km/h", cur_wind_dir, wind_bg(w_type)), unsafe_allow_html=True)
+c4.markdown(now_card("Water temp", wt_str, wetsuit_str, "#f0f2f6"), unsafe_allow_html=True)
+c5.markdown(now_card("Air temp", f"{cur['air_temp_c']:.1f} °C", f"UV {cur['uv_index']:.1f}", "#f0f2f6"), unsafe_allow_html=True)
 
 st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {tide_txt}  •  **Energy:** {calc_wave_energy_kj(cur['wave_height_m'], cur['wave_period_s']):.0f} kJ")
 
