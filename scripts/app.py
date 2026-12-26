@@ -77,7 +77,7 @@ def wind_bg(wt_short):
 def calc_wave_energy_kj(height_m, period_s):
     if pd.isna(height_m) or pd.isna(period_s):
         return 0.0
-    return 0.78 * (float(height_m) ** 2) * (float(period_s) ** 2)
+    return 1.96 * (float(height_m) ** 2) * (float(period_s) ** 2)
 
 def deg_to_compass(deg):
     if pd.isna(deg):
