@@ -521,7 +521,8 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
     # === CURRENT TIME RED LINE ===
     now_line_svg = ""
     try:
-        _now_ts = pd.Timestamp(now_utc)
+        from datetime import datetime, timezone
+        _now_ts = pd.Timestamp(datetime.now(timezone.utc))
         if _now_ts.tzinfo is None:
             _now_ts = _now_ts.tz_localize("UTC")
         # Use the chart's own time window if available, else fall back to df[time_col]
