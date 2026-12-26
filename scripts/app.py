@@ -205,8 +205,27 @@ if not (os.path.exists(cfg_path) and os.path.exists(fc_path)):
     st.info("Surf forecast data not found yet. Run `scripts/fetch_surf_conditions.py` to populate.")
     st.stop()
 
-with open(cfg_path, "r") as f:
-    spots_cfg = json.load(f)
+manual_cfg_path = os.path.join(BASE_DIR, "data", "manual", "breaks_matrix.csv")
+if os.path.exists(manual_cfg_path):
+    _cfg_df = pd.read_csv(manual_cfg_path)
+    spots_cfg = {}
+    for _, _row in _cfg_df.iterrows():
+        _spot = str(_row["spot"])
+        _d = {}
+        for _k, _v in _row.items():
+            if _k == "spot" or pd.isna(_v):
+                continue
+            if isinstance(_v, str) and (_v.strip().startswith("[") or _v.strip().startswith("{")):
+                try:
+                    _d[_k] = json.loads(_v)
+                    continue
+                except Exception:
+                    pass
+            _d[_k] = _v
+        spots_cfg[_spot] = _d
+else:
+    with open(cfg_path, "r") as f:
+        spots_cfg = json.load(f)
 
 fc_df = pd.read_csv(fc_path)
 tides_df = pd.read_csv(tide_path) if os.path.exists(tide_path) else pd.DataFrame()
