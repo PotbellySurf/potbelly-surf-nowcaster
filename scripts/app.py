@@ -219,7 +219,25 @@ preferred_order = [
     "Llandudno",
 ]
 spot_options = [s for s in preferred_order if s in spots_cfg] + [s for s in spots_cfg.keys() if s not in preferred_order]
-selected_spot = st.selectbox("Select Break", spot_options, key="surf_spot_select")
+selected_# === CUSTOMIZABLE BREAKS DROPDOWN ===
+all_breaks = list(SPOTS.keys()) if "SPOTS" in globals() else sorted(sdf_all["spot"].unique()) if "sdf_all" in globals() else list(spots_cfg.keys())
+if "favorite_breaks" not in st.session_state:
+    st.session_state["favorite_breaks"] = all_breaks.copy()
+
+with st.expander("⚙️ Manage my breaks", expanded=False):
+    selected_favs = st.multiselect(
+        "Choose which breaks appear in your dropdown:",
+        options=all_breaks,
+        default=[b for b in st.session_state["favorite_breaks"] if b in all_breaks] or all_breaks,
+        key="manage_breaks_expander",
+    )
+    if selected_favs:
+        st.session_state["favorite_breaks"] = selected_favs
+    else:
+        st.warning("Select at least one break to keep in your dropdown.")
+
+active_breaks = [b for b in st.session_state["favorite_breaks"] if b in all_breaks] or all_breaks
+spot = st.selectbox("Select Break", spot_options, key="surf_spot_select")
 cfg = spots_cfg[selected_spot]
 sdf = fc_df[fc_df["spot"] == selected_spot].copy()
 
@@ -247,7 +265,13 @@ wt_sub = wetsuit_rec(spot_wt) if spot_wt is not None else "Calibrating"
 cur_e = calc_wave_energy_kj(cur["wave_height_m"], cur["wave_period_s"])
 cur_size = body_scale_label(float(cur["wave_height_m"]), float(cur["wave_period_s"]), cfg.get("size_multiplier", 1.0))
 wt_str = f"{spot_wt:.1f} °C" if spot_wt is not None else "—"
-wetsuit_str = wetsuit_rec(spot_wt) if spot_wt is not None else "—"
+# Show temp logic source + Copernicus baseline instead of kit recommendation
+cop_val = cur.get("copernicus_sst_c", cur.get("sst_c", cur.get("water_temp_c", None)))
+logic_lbl = cur.get("temp_source", cur.get("wt_source", "Calibrated"))
+if pd.notna(cop_val):
+    wt_pill_str = f"{logic_lbl} · Cop: {float(cop_val):.1f}°C"
+else:
+    wt_pill_str = f"{logic_lbl}"
 
 def now_card(label, value, pill_text, pill_bg="#f0f2f6"):
     return (
@@ -264,7 +288,7 @@ c1, c2, c3, c4, c5 = st.columns(5)
 c1.markdown(now_card("Rating", f"{stars:.1f} / 5.0 ★", w_type, wind_bg(w_type)), unsafe_allow_html=True)
 c2.markdown(now_card("Wave size", cur_size, f"{cur['wave_height_m']:.1f}m @ {cur['wave_period_s']:.0f}s", swell_bg(cur["wave_height_m"], cfg)), unsafe_allow_html=True)
 c3.markdown(now_card("Wind", f"{cur['wind_speed_kmh']:.0f} km/h", cur_wind_dir, wind_bg(w_type)), unsafe_allow_html=True)
-c4.markdown(now_card("Water temp", wt_str, wetsuit_str, "#f0f2f6"), unsafe_allow_html=True)
+c4.markdown(now_card("Water temp", wt_str, wt_pill_str, "#f0f2f6"), unsafe_allow_html=True)
 c5.markdown(now_card("Air temp", f"{cur['air_temp_c']:.1f} °C", f"UV {cur['uv_index']:.1f}", "#f0f2f6"), unsafe_allow_html=True)
 
 st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {tide_txt}  •  **Energy:** {calc_wave_energy_kj(cur['wave_height_m'], cur['wave_period_s']):.0f} kJ")
