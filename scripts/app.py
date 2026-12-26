@@ -123,7 +123,15 @@ st.markdown(
     html, body, [class*="css"], .stApp, h1, h2, h3, h4, p, span, div, label {
         font-family: 'Baloo Tamma 2', sans-serif !important;
     }
-    </style>
+    
+/* Restore Streamlit Material icons overridden by Baloo Tamma 2 */
+[data-testid="stIconMaterial"],
+.material-symbols-rounded,
+.material-icons,
+span[translate="no"] {
+    font-family: "Material Symbols Rounded", "Material Icons", sans-serif !important;
+}
+</style>
     """,
     unsafe_allow_html=True,
 )
