@@ -518,6 +518,32 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
             f'{arrow}'
         )
 
+    # === CURRENT TIME RED LINE (SAST / UTC+2) ===
+    now_line_svg = ""
+    try:
+        from datetime import datetime, timezone, timedelta
+        _now_sast = datetime.now(timezone(timedelta(hours=2)))
+        _t_min = df[time_col].min()
+        _t_max = df[time_col].max()
+        if pd.notna(_t_min) and pd.notna(_t_max):
+            _now_cmp = (
+                pd.Timestamp(_now_sast).tz_convert(_t_min.tz)
+                if getattr(_t_min, "tz", None) is not None
+                else pd.Timestamp(_now_sast.replace(tzinfo=None))
+            )
+            if _t_min <= _now_cmp <= _t_max:
+                _span = (_t_max - _t_min).total_seconds()
+                if _span > 0:
+                    _nx = pad_l + ((_now_cmp - _t_min).total_seconds() / _span) * (W - pad_l - pad_r)
+                    now_line_svg = (
+                        f'<line x1="{_nx:.1f}" y1="{pad_t}" x2="{_nx:.1f}" y2="{pad_t + plot_h}" '
+                        f'stroke="#d93025" stroke-width="2.5" stroke-dasharray="6,4"/>'
+                        f'<text x="{_nx:.1f}" y="{pad_t - 6}" text-anchor="middle" '
+                        f'fill="#d93025" font-size="14" font-weight="700" font-family="Baloo Tamma 2, sans-serif">Now</text>'
+                    )
+    except Exception:
+        pass
+
     svg = (
         f'<div style="width:100%; overflow-x:auto;">'
         f'<svg viewBox="0 0 {W} {H}" style="width:100%; max-width:760px; height:auto; display:block;">'
@@ -532,6 +558,7 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
         f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{W - pad_r}" y2="{pad_t + plot_h}" stroke="#d0d7de" stroke-width="1"/>'
         f'{"".join(y_ticks_svg)}'
         f'{"".join(markers_svg)}'
+        f'{now_line_svg}'
         f'</svg>'
         f'</div>'
     )
