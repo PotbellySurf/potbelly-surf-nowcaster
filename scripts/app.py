@@ -62,6 +62,21 @@ def energy_bg(energy_kj, cfg):
         return "#DCFCE7"
     return "#FFFFFF"
 
+def uv_bg(uv_val):
+    try:
+        u = float(uv_val)
+    except (TypeError, ValueError):
+        return "#f8f9fa"
+    if u < 3:
+        return "#D1FAE5"  # Low (green)
+    if u < 6:
+        return "#FEF08A"  # Moderate (yellow)
+    if u < 8:
+        return "#FED7AA"  # High (orange)
+    if u < 11:
+        return "#FECACA"  # Very High (red)
+    return "#E9D5FF"      # Extreme (purple)
+
 def wind_bg(wt):
     low = str(wt).strip().lower()
     if "glass" in low:
@@ -386,7 +401,7 @@ cur_wave_pill = f"{cur['wave_height_m']:.1f}m @ {cur['wave_period_s']:.0f}s" + (
 c2.markdown(now_card("Wave size", cur_size, cur_wave_pill, swell_bg(cur["wave_height_m"], cfg)), unsafe_allow_html=True)
 c3.markdown(now_card("Wind", f"{cur['wind_speed_kmh']:.0f} km/h", cur_wind_dir, wind_bg(w_type)), unsafe_allow_html=True)
 c4.markdown(now_card("Water temp", wt_str, wt_pill_str, "#f0f2f6"), unsafe_allow_html=True)
-c5.markdown(now_card("Air temp", f"{cur['air_temp_c']:.1f} °C", f"UV {cur['uv_index']:.1f}", "#f0f2f6"), unsafe_allow_html=True)
+c5.markdown(now_card("Air temp", f"{cur['air_temp_c']:.1f} °C", f"UV {cur['uv_index']:.1f}", uv_bg(cur.get("uv_index"))), unsafe_allow_html=True)
 
 import re as _re
 # === TIDE DATUM OFFSET (MSL -> Chart Datum / LAT, positive-only) ===
@@ -452,6 +467,7 @@ fc_items.append({
     "water_temp": wt_str,
     "air_temp": f"{float(cur['air_temp_c']):.1f}°C" if pd.notna(cur.get("air_temp_c")) else "—",
     "uv": f"{float(cur['uv_index']):.1f}" if pd.notna(cur.get("uv_index")) else "—",
+    "uv_bg": uv_bg(cur.get("uv_index")),
     "wind": f"{wind_badge_svg(cur.get('wind_speed_kmh'), cur.get('wind_direction'))}<div style='font-size:12px; margin-top:2px; color:{'#FFFFFF' if wind_bg(_cur_wt_short) in ('#6E7781', '#2DA44E') else '#111111'};'>{_cur_wt_short}</div>",
     "wind_bg": wind_bg(_cur_wt_short),
 })
@@ -481,6 +497,7 @@ for _, r in fc_near.iterrows():
         "water_temp": f"{float(r['water_temp_c']):.1f}°C" if "water_temp_c" in r and pd.notna(r["water_temp_c"]) else wt_str,
         "air_temp": f"{float(r['air_temp_c']):.1f}°C" if "air_temp_c" in r and pd.notna(r["air_temp_c"]) else "—",
         "uv": f"{float(r['uv_index']):.1f}" if "uv_index" in r and pd.notna(r["uv_index"]) else "—",
+        "uv_bg": uv_bg(r.get("uv_index")),
         "wind": f"{wind_badge_svg(r.get('wind_speed_kmh'), r.get('wind_direction'))}<div style='font-size:12px; margin-top:2px; color:{'#FFFFFF' if wind_bg(wt_short) in ('#6E7781', '#2DA44E') else '#111111'};'>{wt_short}</div>",
         "wind_bg": wind_bg(wt_short),
     })
@@ -528,6 +545,7 @@ for (d, win), grp in fc_future.groupby(["date", "window"], sort=True):
         "water_temp": f"{float(mid_row['water_temp_c']):.1f}°C" if "water_temp_c" in mid_row and pd.notna(mid_row["water_temp_c"]) else wt_str,
         "air_temp": f"{float(mid_row['air_temp_c']):.1f}°C" if "air_temp_c" in mid_row and pd.notna(mid_row["air_temp_c"]) else "—",
         "uv": f"{float(mid_row['uv_index']):.1f}" if "uv_index" in mid_row and pd.notna(mid_row["uv_index"]) else "—",
+        "uv_bg": uv_bg(mid_row.get("uv_index")),
         "wind": f"{wind_badge_svg(mid_row.get('wind_speed_kmh'), mid_row.get('wind_direction'))}<div style='font-size:12px; margin-top:2px; color:{'#FFFFFF' if wind_bg(wt_short) in ('#6E7781', '#2DA44E') else '#111111'};'>{wt_short}</div>",
         "wind_bg": wind_bg(wt_short),
     })
@@ -558,7 +576,7 @@ if fc_items:
         + metric_row("Wind (kph)", "wind", "wind_bg")
         + metric_row("Water temp", "water_temp")
         + metric_row("Air temp", "air_temp")
-        + metric_row("UV index", "uv")
+        + metric_row("UV index", "uv", "uv_bg")
         + "</tbody></table></div>"
     )
     clean_html = "".join(line.strip() for line in table_html.splitlines())
