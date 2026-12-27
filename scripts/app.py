@@ -280,7 +280,16 @@ wt_sub = wetsuit_rec(spot_wt) if spot_wt is not None else "Calibrating"
 
 # === 5-ELEMENT NOWCASTER ===
 # === NOWCASTER METRIC CARDS (NO ↑ ARROWS + CONDITIONAL COLOUR PILLS) ===
-cur_e = calc_wave_energy_kj(cur["wave_height_m"], cur["wave_period_s"])
+def calc_spot_wave_energy_kj(h, p, swell_deg, best_deg):
+    off_e = calc_wave_energy_kj(h, p)
+    if pd.isna(swell_deg) or best_deg is None or pd.isna(best_deg):
+        return off_e
+    import math
+    diff = abs((float(swell_deg) - float(best_deg) + 180) % 360 - 180)
+    factor = max(0.2, math.cos(math.radians(diff)))
+    return off_e * factor
+
+cur_e = calc_spot_wave_energy_kj(cur["wave_height_m"], cur["wave_period_s"], cur.get("swell_direction", cur.get("wave_direction")), cfg.get("best_swell_deg"))
 cur_size = body_scale_label(float(cur["wave_height_m"]), float(cur["wave_period_s"]), cfg.get("size_multiplier", 1.0))
 wt_str = f"{spot_wt:.1f} °C" if spot_wt is not None else "—"
 # Show temp logic source + Copernicus baseline instead of kit recommendation
@@ -388,15 +397,15 @@ def tide_lat_offset(tide_zone):
 
 _lat_off = tide_lat_offset(cfg['tide_zone'])
 _tide_txt_lat = _re.sub(r"\((-?\d+(?:\.\d+)?)m\)", lambda m: f"({max(0.0, float(m.group(1)) + _lat_off):.1f}m)", str(tide_txt))
-st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {_tide_txt_lat}  •  **Energy:** {calc_wave_energy_kj(cur['wave_height_m'], cur['wave_period_s']):.0f} kJ")
+st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {_tide_txt_lat}  •  **Wave energy:** {cur_e:.0f} kJ")
 
 # === SIMPLIFIED FORECAST (HORIZONTAL: TIME ACROSS TOP, COLOUR-CODED ROWS) ===
-cur_e = calc_wave_energy_kj(cur["wave_height_m"], cur["wave_period_s"])
+cur_e = calc_spot_wave_energy_kj(cur["wave_height_m"], cur["wave_period_s"], cur.get("swell_direction", cur.get("wave_direction")), cfg.get("best_swell_deg"))
 cur_pills = (
     "<div style='display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 14px 0; font-size:13px; font-weight:600;'>"
     f"<span style='background:{stars_bg(stars, cfg)}; padding:4px 10px; border-radius:999px; border:1px solid #d0d7de;'>Rating: {stars:.1f} ★</span>"
     f"<span style='background:{swell_bg(cur['wave_height_m'], cfg)}; padding:4px 10px; border-radius:999px; border:1px solid #d0d7de;'>Swell: {cur['wave_height_m']:.1f}m @ {cur['wave_period_s']:.0f}s</span>"
-    f"<span style='background:{energy_bg(cur_e, cfg)}; padding:4px 10px; border-radius:999px; border:1px solid #d0d7de;'>Energy: {cur_e:.0f} kJ</span>"
+    f"<span style='background:{energy_bg(cur_e, cfg)}; padding:4px 10px; border-radius:999px; border:1px solid #d0d7de;'>Wave energy: {cur_e:.0f} kJ</span>"
     f"<span style='background:{wind_bg(w_type)}; padding:4px 10px; border-radius:999px; border:1px solid #d0d7de;'>Wind: {w_type}</span>"
     "</div>"
 )
@@ -414,7 +423,8 @@ for _, r in fc_near.iterrows():
     wt_short = short_wind_type(wt_dir, r.get("wind_speed_kmh"))
     h_val = float(r["wave_height_m"])
     p_val = float(r["wave_period_s"])
-    e_val = calc_wave_energy_kj(h_val, p_val)
+    off_e_val = calc_wave_energy_kj(h_val, p_val)
+    wave_e_val = calc_spot_wave_energy_kj(h_val, p_val, r.get("swell_direction", r.get("wave_direction")), cfg.get("best_swell_deg"))
     fc_items.append({
         "time": r["dt_local"].strftime("%a %d<br>%H:%M"),
         "stars": f"{st_r:.1f} ★",
@@ -423,8 +433,10 @@ for _, r in fc_near.iterrows():
         "size_bg": swell_bg(h_val, cfg),
         "swell": f"{h_val:.1f}m @ {p_val:.0f}s",
         "swell_bg": swell_bg(h_val, cfg),
-        "energy": f"{e_val:.0f} kJ",
-        "energy_bg": energy_bg(e_val, cfg),
+        "offshore_energy": f"{off_e_val:.0f} kJ",
+        "offshore_energy_bg": energy_bg(off_e_val, cfg),
+        "wave_energy": f"{wave_e_val:.0f} kJ",
+        "wave_energy_bg": energy_bg(wave_e_val, cfg),
         "swell_dir": deg_to_compass(r.get("swell_direction", r.get("wave_direction"))) if pd.notna(r.get("swell_direction", r.get("wave_direction"))) else "—",
         "water_temp": f"{float(r['water_temp_c']):.1f}°C" if "water_temp_c" in r and pd.notna(r["water_temp_c"]) else wt_str,
         "air_temp": f"{float(r['air_temp_c']):.1f}°C" if "air_temp_c" in r and pd.notna(r["air_temp_c"]) else "—",
@@ -457,7 +469,8 @@ for (d, win), grp in fc_future.groupby(["date", "window"], sort=True):
     wt_short = short_wind_type(wt_dir, mid_row.get("wind_speed_kmh"))
     h_val = float(mid_row["wave_height_m"])
     p_val = float(mid_row["wave_period_s"])
-    e_val = calc_wave_energy_kj(h_val, p_val)
+    off_e_val = calc_wave_energy_kj(h_val, p_val)
+    wave_e_val = calc_spot_wave_energy_kj(h_val, p_val, mid_row.get("swell_direction", mid_row.get("wave_direction")), cfg.get("best_swell_deg"))
     fc_items.append({
         "time": f"{d.strftime('%a %d')}<br>{win}",
         "stars": f"{st_r:.1f} ★",
@@ -466,8 +479,10 @@ for (d, win), grp in fc_future.groupby(["date", "window"], sort=True):
         "size_bg": swell_bg(h_val, cfg),
         "swell": f"{h_val:.1f}m @ {p_val:.0f}s",
         "swell_bg": swell_bg(h_val, cfg),
-        "energy": f"{e_val:.0f} kJ",
-        "energy_bg": energy_bg(e_val, cfg),
+        "offshore_energy": f"{off_e_val:.0f} kJ",
+        "offshore_energy_bg": energy_bg(off_e_val, cfg),
+        "wave_energy": f"{wave_e_val:.0f} kJ",
+        "wave_energy_bg": energy_bg(wave_e_val, cfg),
         "swell_dir": deg_to_compass(mid_row.get("swell_direction", mid_row.get("wave_direction"))) if pd.notna(mid_row.get("swell_direction", mid_row.get("wave_direction"))) else "—",
         "water_temp": f"{float(mid_row['water_temp_c']):.1f}°C" if "water_temp_c" in mid_row and pd.notna(mid_row["water_temp_c"]) else wt_str,
         "air_temp": f"{float(mid_row['air_temp_c']):.1f}°C" if "air_temp_c" in mid_row and pd.notna(mid_row["air_temp_c"]) else "—",
@@ -496,7 +511,8 @@ if fc_items:
         + metric_row("Size", "size", "size_bg")
         + metric_row("Swell", "swell", "swell_bg")
         + metric_row("Swell dir", "swell_dir")
-        + metric_row("Energy", "energy", "energy_bg")
+        + metric_row("Offshore energy", "offshore_energy", "offshore_energy_bg")
+        + metric_row("Wave energy", "wave_energy", "wave_energy_bg")
         + metric_row("Wind (kph)", "wind", "wind_bg")
         + metric_row("Water temp", "water_temp")
         + metric_row("Air temp", "air_temp")
