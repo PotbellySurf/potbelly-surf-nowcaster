@@ -282,10 +282,19 @@ wt_sub = wetsuit_rec(spot_wt) if spot_wt is not None else "Calibrating"
 # === NOWCASTER METRIC CARDS (NO ↑ ARROWS + CONDITIONAL COLOUR PILLS) ===
 def calc_spot_wave_energy_kj(h, p, swell_deg, best_deg):
     off_e = calc_wave_energy_kj(h, p)
-    if pd.isna(swell_deg) or best_deg is None or pd.isna(best_deg):
+    if swell_deg is None or pd.isna(swell_deg) or best_deg is None:
         return off_e
     import math
-    diff = abs((float(swell_deg) - float(best_deg) + 180) % 360 - 180)
+    sd = float(swell_deg)
+    if isinstance(best_deg, (list, tuple, set)):
+        vals = [float(x) for x in best_deg if x is not None and pd.notna(x)]
+        if not vals:
+            return off_e
+        diff = min(abs((sd - b + 180) % 360 - 180) for b in vals)
+    else:
+        if pd.isna(best_deg):
+            return off_e
+        diff = abs((sd - float(best_deg) + 180) % 360 - 180)
     factor = max(0.2, math.cos(math.radians(diff)))
     return off_e * factor
 
