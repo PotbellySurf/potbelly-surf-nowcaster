@@ -150,9 +150,9 @@ tide_path = os.path.join(BASE_DIR, "data", "raw", "tides_extremes.csv")
 def load_latest_water_temps():
     temps = {}
     candidates = [
-        os.path.join(BASE_DIR, "data", "processed", "calibrated_history.csv"),
-        os.path.join(BASE_DIR, "data", "raw", "copernicus_sst.csv"),
         os.path.join(BASE_DIR, "data", "manual", "manual_readings.csv"),
+        os.path.join(BASE_DIR, "data", "raw", "copernicus_sst.csv"),
+        os.path.join(BASE_DIR, "data", "processed", "calibrated_history.csv"),
     ]
     for path in candidates:
         if not os.path.exists(path):
