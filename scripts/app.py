@@ -315,6 +315,21 @@ c4.markdown(now_card("Water temp", wt_str, wt_pill_str, "#f0f2f6"), unsafe_allow
 c5.markdown(now_card("Air temp", f"{cur['air_temp_c']:.1f} °C", f"UV {cur['uv_index']:.1f}", "#f0f2f6"), unsafe_allow_html=True)
 
 import re as _re
+# === TIDE DATUM OFFSET (MSL -> Chart Datum / LAT, positive-only) ===
+TIDE_LAT_OFFSETS = {
+    "west coast": 0.90,
+    "saldanha": 0.90,
+    "cape town": 0.85,
+    "false bay": 0.85,
+}
+
+def tide_lat_offset(tide_zone):
+    z = str(tide_zone).strip().lower()
+    for key, val in TIDE_LAT_OFFSETS.items():
+        if key in z:
+            return val
+    return 0.85
+
 _lat_off = tide_lat_offset(cfg['tide_zone'])
 _tide_txt_lat = _re.sub(r"\((-?\d+(?:\.\d+)?)m\)", lambda m: f"({max(0.0, float(m.group(1)) + _lat_off):.1f}m)", str(tide_txt))
 st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {_tide_txt_lat}  •  **Energy:** {calc_wave_energy_kj(cur['wave_height_m'], cur['wave_period_s']):.0f} kJ")
@@ -437,21 +452,6 @@ else:
     st.info("No forecast rows available yet.")
 
 # === 24-HOUR TIDE GRAPH ===
-
-# === TIDE DATUM OFFSET (MSL -> Chart Datum / LAT, positive-only) ===
-TIDE_LAT_OFFSETS = {
-    "west coast": 0.90,
-    "saldanha": 0.90,
-    "cape town": 0.85,
-    "false bay": 0.85,
-}
-
-def tide_lat_offset(tide_zone):
-    z = str(tide_zone).strip().lower()
-    for key, val in TIDE_LAT_OFFSETS.items():
-        if key in z:
-            return val
-    return 0.85
 
 def build_tide_svg(tides_df, tide_zone, now_utc):
     import math
