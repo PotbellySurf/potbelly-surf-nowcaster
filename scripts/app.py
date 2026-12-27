@@ -409,8 +409,11 @@ if fc_items:
     cell_style = "padding:8px 10px; text-align:center; white-space:nowrap; color:#111111;"
     header_cells = "".join(f"<th style='{cell_style} border-bottom:2px solid #111111; background:#ffffff;'>{item['time']}</th>" for item in fc_items)
 
-    def metric_row(label, key, bg_key):
-        cells = "".join(f"<td style='{cell_style} background:{item[bg_key]};'>{item[key]}</td>" for item in fc_items)
+    def metric_row(label, key, bg_key=None):
+        cells = "".join(
+            f"<td style='{cell_style} background:{item[bg_key] if bg_key else '#f8f9fa'};'>{item[key]}</td>"
+            for item in fc_items
+        )
         return f"<tr style='border-bottom:1px solid #e6e9ef;'><th style='{sticky_th}'>{label}</th>{cells}</tr>"
 
     table_html = (
@@ -421,8 +424,11 @@ if fc_items:
         + metric_row("Stars", "stars", "stars_bg")
         + metric_row("Size", "size", "size_bg")
         + metric_row("Swell", "swell", "swell_bg")
+        + metric_row("Swell dir", "swell_dir")
         + metric_row("Energy", "energy", "energy_bg")
         + metric_row("Wind (kph)", "wind", "wind_bg")
+        + metric_row("Water temp", "water_temp")
+        + metric_row("Air temp", "air_temp")
         + "</tbody></table></div>"
     )
     clean_html = "".join(line.strip() for line in table_html.splitlines())
