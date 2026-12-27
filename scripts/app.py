@@ -451,6 +451,7 @@ fc_items.append({
     "wave_energy_bg": energy_bg(_cur_wave_e, cfg),
     "water_temp": wt_str,
     "air_temp": f"{float(cur['air_temp_c']):.1f}°C" if pd.notna(cur.get("air_temp_c")) else "—",
+    "uv": f"{float(cur['uv_index']):.1f}" if pd.notna(cur.get("uv_index")) else "—",
     "wind": f"{wind_badge_svg(cur.get('wind_speed_kmh'), cur.get('wind_direction'))}<div style='font-size:12px; margin-top:2px; color:{'#FFFFFF' if wind_bg(_cur_wt_short) in ('#6E7781', '#2DA44E') else '#111111'};'>{_cur_wt_short}</div>",
     "wind_bg": wind_bg(_cur_wt_short),
 })
@@ -479,6 +480,7 @@ for _, r in fc_near.iterrows():
         "swell_dir": deg_to_compass(r.get("swell_direction", r.get("wave_direction"))) if pd.notna(r.get("swell_direction", r.get("wave_direction"))) else "—",
         "water_temp": f"{float(r['water_temp_c']):.1f}°C" if "water_temp_c" in r and pd.notna(r["water_temp_c"]) else wt_str,
         "air_temp": f"{float(r['air_temp_c']):.1f}°C" if "air_temp_c" in r and pd.notna(r["air_temp_c"]) else "—",
+        "uv": f"{float(r['uv_index']):.1f}" if "uv_index" in r and pd.notna(r["uv_index"]) else "—",
         "wind": f"{wind_badge_svg(r.get('wind_speed_kmh'), r.get('wind_direction'))}<div style='font-size:12px; margin-top:2px; color:{'#FFFFFF' if wind_bg(wt_short) in ('#6E7781', '#2DA44E') else '#111111'};'>{wt_short}</div>",
         "wind_bg": wind_bg(wt_short),
     })
@@ -525,6 +527,7 @@ for (d, win), grp in fc_future.groupby(["date", "window"], sort=True):
         "swell_dir": deg_to_compass(mid_row.get("swell_direction", mid_row.get("wave_direction"))) if pd.notna(mid_row.get("swell_direction", mid_row.get("wave_direction"))) else "—",
         "water_temp": f"{float(mid_row['water_temp_c']):.1f}°C" if "water_temp_c" in mid_row and pd.notna(mid_row["water_temp_c"]) else wt_str,
         "air_temp": f"{float(mid_row['air_temp_c']):.1f}°C" if "air_temp_c" in mid_row and pd.notna(mid_row["air_temp_c"]) else "—",
+        "uv": f"{float(mid_row['uv_index']):.1f}" if "uv_index" in mid_row and pd.notna(mid_row["uv_index"]) else "—",
         "wind": f"{wind_badge_svg(mid_row.get('wind_speed_kmh'), mid_row.get('wind_direction'))}<div style='font-size:12px; margin-top:2px; color:{'#FFFFFF' if wind_bg(wt_short) in ('#6E7781', '#2DA44E') else '#111111'};'>{wt_short}</div>",
         "wind_bg": wind_bg(wt_short),
     })
@@ -555,6 +558,7 @@ if fc_items:
         + metric_row("Wind (kph)", "wind", "wind_bg")
         + metric_row("Water temp", "water_temp")
         + metric_row("Air temp", "air_temp")
+        + metric_row("UV index", "uv")
         + "</tbody></table></div>"
     )
     clean_html = "".join(line.strip() for line in table_html.splitlines())
