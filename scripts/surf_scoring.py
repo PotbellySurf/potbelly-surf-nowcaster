@@ -128,10 +128,17 @@ def score_conditions(row, cfg, tide_match=0.7):
     total = (0.35 * swell_score) + (0.35 * wind_score) + (0.15 * tide_match) + (0.15 * period_score)
     stars = round(total * 5.0, 1)
 
-    # Hard caps for un-surfable conditions
-    if hs < min_s * 0.75:
-        stars = min(stars, 1.0)
-    elif w_type == "Onshore" and w_spd > 25:
-        stars = min(stars, 1.2)
+    # Compute spot-specific wave energy (kJ) with exposure factor
+    off_e = 1.9 * (hs ** 2) * tp
+    _, e_dist = in_bearing_range(s_dir, cfg["best_swell_deg"])
+    exposure = max(0.2, math.cos(math.radians(e_dist)))
+    wave_e = off_e * exposure
+    min_e = cfg.get("min_energy_kj", 100.0)
 
-    return max(0.5, min(5.0, stars)), w_type
+    # Hard floors & caps for un-surfable conditions
+    if hs < min_s or wave_e < min_e:
+        return 0.0, w_type
+    elif w_type == "Onshore" and w_spd > 25:
+        stars = min(stars, 1.0)
+
+    return max(0.0, min(5.0, stars)), w_type
