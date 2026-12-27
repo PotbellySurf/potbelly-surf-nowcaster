@@ -24,7 +24,7 @@ jobs:
 
           urls = [
               "https://potbelly-surf.streamlit.app/",
-              "https://YOUR-MANUAL-CAPTURE-URL.streamlit.app/",
+              "https://potbelly-surf-nowcaster-capture.streamlit.app/",
           ]
 
           with sync_playwright() as p:
