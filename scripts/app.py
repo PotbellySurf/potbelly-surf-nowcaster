@@ -93,12 +93,16 @@ def short_wind_type(wt, speed_kmh=None):
         return ""
     s = str(wt).strip()
     low = s.lower()
+    if "cross" in low and "off" in low:
+        return "Cross Off"
+    if "cross" in low and "on" in low:
+        return "Cross On"
     if "off" in low:
         return "Off"
     if "on" in low:
         return "On"
     if "cross" in low:
-        return "Cross"
+        return "Cross On"
     return s.replace("-shore", "").replace("shore", "").strip()
 
 def wind_badge_svg(speed_kmh, deg):
@@ -279,12 +283,15 @@ cur_e = calc_wave_energy_kj(cur["wave_height_m"], cur["wave_period_s"])
 cur_size = body_scale_label(float(cur["wave_height_m"]), float(cur["wave_period_s"]), cfg.get("size_multiplier", 1.0))
 wt_str = f"{spot_wt:.1f} °C" if spot_wt is not None else "—"
 # Show temp logic source + Copernicus baseline instead of kit recommendation
-cop_val = cur.get("copernicus_sst_c", cur.get("sst_c", cur.get("water_temp_c", None)))
-logic_lbl = cur.get("temp_source", cur.get("wt_source", "Calibrated"))
-if pd.notna(cop_val):
-    wt_pill_str = f"{logic_lbl} · Cop: {float(cop_val):.1f}°C"
+cop_val = cur.get("copernicus_sst_c", cur.get("sst_c", None))
+logic_lbl = str(cur.get("temp_source", cur.get("wt_source", "Calibrated")))
+if spot_wt is not None and pd.notna(cop_val):
+    diff_c = float(spot_wt) - float(cop_val)
+    wt_pill_str = f"{diff_c:+.2f}°C vs sat · {logic_lbl}"
+elif "sat" in logic_lbl.lower():
+    wt_pill_str = "Satellite SST"
 else:
-    wt_pill_str = f"{logic_lbl}"
+    wt_pill_str = logic_lbl
 
 def now_card(label, value, pill_text, pill_bg="#f0f2f6"):
     return (
@@ -292,19 +299,25 @@ def now_card(label, value, pill_text, pill_bg="#f0f2f6"):
         f"<div style='font-size:13px; color:#555555; margin-bottom:2px;'>{label}</div>"
         f"<div style='font-size:28px; font-weight:700; line-height:1.15; color:#111111;'>{value}</div>"
         f"<span style='display:inline-block; margin-top:6px; padding:3px 10px; border-radius:999px; "
-        f"background:{pill_bg}; border:1px solid #d0d7de; font-size:13px; font-weight:600; color:#111111;'>"
+        f"background:{pill_bg}; border:1px solid #d0d7de; font-size:13px; font-weight:600; color:{'#FFFFFF' if pill_bg in ('#6E7781', '#2DA44E') else '#111111'};'>"
         f"{pill_text}</span>"
         "</div>"
     )
 
 c1, c2, c3, c4, c5 = st.columns(5)
 c1.markdown(now_card("Rating", f"{stars:.1f} / 5.0 ★", w_type, wind_bg(w_type)), unsafe_allow_html=True)
-c2.markdown(now_card("Wave size", cur_size, f"{cur['wave_height_m']:.1f}m @ {cur['wave_period_s']:.0f}s", swell_bg(cur["wave_height_m"], cfg)), unsafe_allow_html=True)
+cur_s_dir_raw = cur.get("swell_direction", cur.get("wave_direction"))
+cur_s_dir = deg_to_compass(cur_s_dir_raw) if pd.notna(cur_s_dir_raw) else ""
+cur_wave_pill = f"{cur['wave_height_m']:.1f}m @ {cur['wave_period_s']:.0f}s" + (f" · {cur_s_dir}" if cur_s_dir else "")
+c2.markdown(now_card("Wave size", cur_size, cur_wave_pill, swell_bg(cur["wave_height_m"], cfg)), unsafe_allow_html=True)
 c3.markdown(now_card("Wind", f"{cur['wind_speed_kmh']:.0f} km/h", cur_wind_dir, wind_bg(w_type)), unsafe_allow_html=True)
 c4.markdown(now_card("Water temp", wt_str, wt_pill_str, "#f0f2f6"), unsafe_allow_html=True)
 c5.markdown(now_card("Air temp", f"{cur['air_temp_c']:.1f} °C", f"UV {cur['uv_index']:.1f}", "#f0f2f6"), unsafe_allow_html=True)
 
-st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {tide_txt}  •  **Energy:** {calc_wave_energy_kj(cur['wave_height_m'], cur['wave_period_s']):.0f} kJ")
+import re as _re
+_lat_off = tide_lat_offset(cfg['tide_zone'])
+_tide_txt_lat = _re.sub(r"\((-?\d+(?:\.\d+)?)m\)", lambda m: f"({max(0.0, float(m.group(1)) + _lat_off):.1f}m)", str(tide_txt))
+st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {_tide_txt_lat}  •  **Energy:** {calc_wave_energy_kj(cur['wave_height_m'], cur['wave_period_s']):.0f} kJ")
 
 # === SIMPLIFIED FORECAST (HORIZONTAL: TIME ACROSS TOP, COLOUR-CODED ROWS) ===
 cur_e = calc_wave_energy_kj(cur["wave_height_m"], cur["wave_period_s"])
@@ -341,7 +354,10 @@ for _, r in fc_near.iterrows():
         "swell_bg": swell_bg(h_val, cfg),
         "energy": f"{e_val:.0f} kJ",
         "energy_bg": energy_bg(e_val, cfg),
-        "wind": f"{wind_badge_svg(r.get('wind_speed_kmh'), r.get('wind_direction'))}<div style='font-size:12px; margin-top:2px;'>{wt_short}</div>",
+        "swell_dir": deg_to_compass(r.get("swell_direction", r.get("wave_direction"))) if pd.notna(r.get("swell_direction", r.get("wave_direction"))) else "—",
+        "water_temp": f"{float(r['water_temp_c']):.1f}°C" if "water_temp_c" in r and pd.notna(r["water_temp_c"]) else wt_str,
+        "air_temp": f"{float(r['air_temp_c']):.1f}°C" if "air_temp_c" in r and pd.notna(r["air_temp_c"]) else "—",
+        "wind": f"{wind_badge_svg(r.get('wind_speed_kmh'), r.get('wind_direction'))}<div style='font-size:12px; margin-top:2px; color:{'#FFFFFF' if wind_bg(wt_short) in ('#6E7781', '#2DA44E') else '#111111'};'>{wt_short}</div>",
         "wind_bg": wind_bg(wt_short),
     })
 
@@ -381,7 +397,10 @@ for (d, win), grp in fc_future.groupby(["date", "window"], sort=True):
         "swell_bg": swell_bg(h_val, cfg),
         "energy": f"{e_val:.0f} kJ",
         "energy_bg": energy_bg(e_val, cfg),
-        "wind": f"{wind_badge_svg(mid_row.get('wind_speed_kmh'), mid_row.get('wind_direction'))}<div style='font-size:12px; margin-top:2px;'>{wt_short}</div>",
+        "swell_dir": deg_to_compass(mid_row.get("swell_direction", mid_row.get("wave_direction"))) if pd.notna(mid_row.get("swell_direction", mid_row.get("wave_direction"))) else "—",
+        "water_temp": f"{float(mid_row['water_temp_c']):.1f}°C" if "water_temp_c" in mid_row and pd.notna(mid_row["water_temp_c"]) else wt_str,
+        "air_temp": f"{float(mid_row['air_temp_c']):.1f}°C" if "air_temp_c" in mid_row and pd.notna(mid_row["air_temp_c"]) else "—",
+        "wind": f"{wind_badge_svg(mid_row.get('wind_speed_kmh'), mid_row.get('wind_direction'))}<div style='font-size:12px; margin-top:2px; color:{'#FFFFFF' if wind_bg(wt_short) in ('#6E7781', '#2DA44E') else '#111111'};'>{wt_short}</div>",
         "wind_bg": wind_bg(wt_short),
     })
 
