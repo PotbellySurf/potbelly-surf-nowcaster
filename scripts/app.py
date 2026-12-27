@@ -425,6 +425,36 @@ st.subheader("Forecast")
 two_days_out = (now_local + pd.Timedelta(days=2)).normalize()
 fc_items = []
 
+# Prepend "Now" as the first column in the Forecast table
+_cur_h = float(cur["wave_height_m"])
+_cur_p = float(cur["wave_period_s"])
+_cur_off_e = calc_wave_energy_kj(_cur_h, _cur_p)
+_cur_wave_e = calc_spot_wave_energy_kj(
+    _cur_h, _cur_p,
+    cur.get("swell_direction", cur.get("wave_direction")),
+    cfg.get("best_swell_deg")
+)
+_cur_wt_short = short_wind_type(w_type, cur.get("wind_speed_kmh"))
+_cur_s_dir = cur.get("swell_direction", cur.get("wave_direction"))
+fc_items.append({
+    "time": "Now<br>" + now_local.strftime("%H:%M"),
+    "stars": f"{stars:.1f} ★",
+    "stars_bg": stars_bg(stars, cfg),
+    "size": cur_size,
+    "size_bg": swell_bg(_cur_h, cfg),
+    "swell": f"{_cur_h:.1f}m @ {_cur_p:.0f}s",
+    "swell_bg": swell_bg(_cur_h, cfg),
+    "swell_dir": deg_to_compass(_cur_s_dir) if pd.notna(_cur_s_dir) else "—",
+    "offshore_energy": f"{_cur_off_e:.0f} kJ",
+    "offshore_energy_bg": energy_bg(_cur_off_e, cfg),
+    "wave_energy": f"{_cur_wave_e:.0f} kJ",
+    "wave_energy_bg": energy_bg(_cur_wave_e, cfg),
+    "water_temp": wt_str,
+    "air_temp": f"{float(cur['air_temp_c']):.1f}°C" if pd.notna(cur.get("air_temp_c")) else "—",
+    "wind": f"{wind_badge_svg(cur.get('wind_speed_kmh'), cur.get('wind_direction'))}<div style='font-size:12px; margin-top:2px; color:{'#FFFFFF' if wind_bg(_cur_wt_short) in ('#6E7781', '#2DA44E') else '#111111'};'>{_cur_wt_short}</div>",
+    "wind_bg": wind_bg(_cur_wt_short),
+})
+
 fc_near = sdf[(sdf["dt_local"] >= now_local - pd.Timedelta(hours=1)) & (sdf["dt_local"] < two_days_out)].copy()
 fc_near = fc_near[fc_near["dt_local"].dt.hour.isin([6, 9, 12, 15, 18])]
 for _, r in fc_near.iterrows():
