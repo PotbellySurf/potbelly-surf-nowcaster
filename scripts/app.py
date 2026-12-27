@@ -62,18 +62,19 @@ def energy_bg(energy_kj, cfg):
         return "#DCFCE7"
     return "#FFFFFF"
 
-def wind_bg(wt_short):
-    low = str(wt_short).lower()
-    if "glassy" in low:
-        return "#E0F2FE"
+def wind_bg(wt):
+    low = str(wt).strip().lower()
+    if "glass" in low:
+        return "#00E676"  # Bright green
+    if "cross off" in low or ("cross" in low and "off" in low):
+        return "#A7F3D0"  # Light green
     if "off" in low:
-        return "#DCFCE7"
-    if "cross" in low:
-        return "#FEF9C3"
+        return "#2DA44E"  # Green
+    if "cross on" in low or ("cross" in low and "on" in low):
+        return "#D0D7DE"  # Light grey
     if "on" in low:
-        return "#FECACA"
-    return "#FFFFFF"
-
+        return "#6E7781"  # Dark grey
+    return "#f0f2f6"
 def calc_wave_energy_kj(height_m, period_s):
     if pd.isna(height_m) or pd.isna(period_s):
         return 0.0
