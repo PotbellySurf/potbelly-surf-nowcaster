@@ -284,15 +284,25 @@ cur_e = calc_wave_energy_kj(cur["wave_height_m"], cur["wave_period_s"])
 cur_size = body_scale_label(float(cur["wave_height_m"]), float(cur["wave_period_s"]), cfg.get("size_multiplier", 1.0))
 wt_str = f"{spot_wt:.1f} °C" if spot_wt is not None else "—"
 # Show temp logic source + Copernicus baseline instead of kit recommendation
-cop_val = cur.get("copernicus_sst_c", cur.get("sst_c", None))
-logic_lbl = str(cur.get("temp_source", cur.get("wt_source", "Calibrated")))
-if spot_wt is not None and pd.notna(cop_val):
-    diff_c = float(spot_wt) - float(cop_val)
-    wt_pill_str = f"{diff_c:+.2f}°C vs sat · {logic_lbl}"
-elif "sat" in logic_lbl.lower():
-    wt_pill_str = "Satellite SST"
-else:
-    wt_pill_str = logic_lbl
+wt_pill_str = "Satellite SST"
+_cal_path = os.path.join(BASE_DIR, "data", "processed", "calibrated_history.csv")
+if os.path.exists(_cal_path):
+    try:
+        _cal_df = pd.read_csv(_cal_path)
+        _spot_low = selected_spot.lower()
+        _prefix = _spot_low.split("-")[0].strip()
+        _m = _cal_df[_cal_df["spot"].astype(str).str.lower().apply(
+            lambda k: k == _spot_low or k in _spot_low or _prefix in k
+        )]
+        if not _m.empty and "offset_c" in _m.columns:
+            _offsets = pd.to_numeric(_m["offset_c"], errors="coerce").dropna()
+            if not _offsets.empty:
+                _mean_off = float(_offsets.mean())
+                _n_logs = len(_offsets)
+                _log_lbl = "1 log" if _n_logs == 1 else f"{_n_logs} logs"
+                wt_pill_str = f"{_mean_off:+.2f}°C vs sat · {_log_lbl}"
+    except Exception:
+        pass
 
 def now_card(label, value, pill_text, pill_bg="#f0f2f6"):
     return (
