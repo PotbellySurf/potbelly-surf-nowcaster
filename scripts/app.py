@@ -286,23 +286,68 @@ wt_str = f"{spot_wt:.1f} °C" if spot_wt is not None else "—"
 # Show temp logic source + Copernicus baseline instead of kit recommendation
 wt_pill_str = "Satellite SST"
 _cal_path = os.path.join(BASE_DIR, "data", "processed", "calibrated_history.csv")
+_man_path = os.path.join(BASE_DIR, "data", "manual", "manual_readings.csv")
+_spot_low = selected_spot.lower()
+_prefix = _spot_low.split("-")[0].strip()
+
+def _spot_match(k):
+    k = str(k).strip().lower()
+    return k == _spot_low or k in _spot_low or _prefix in k
+
+# 1. Start with latest satellite SST
+_base_sat = spot_wt
+# 2. Apply learned mean offset from calibrated_history.csv
+_mean_off = None
+_n_logs = 0
 if os.path.exists(_cal_path):
     try:
         _cal_df = pd.read_csv(_cal_path)
-        _spot_low = selected_spot.lower()
-        _prefix = _spot_low.split("-")[0].strip()
-        _m = _cal_df[_cal_df["spot"].astype(str).str.lower().apply(
-            lambda k: k == _spot_low or k in _spot_low or _prefix in k
-        )]
+        _m = _cal_df[_cal_df["spot"].apply(_spot_match)]
         if not _m.empty and "offset_c" in _m.columns:
             _offsets = pd.to_numeric(_m["offset_c"], errors="coerce").dropna()
             if not _offsets.empty:
                 _mean_off = float(_offsets.mean())
                 _n_logs = len(_offsets)
-                _log_lbl = "1 log" if _n_logs == 1 else f"{_n_logs} logs"
-                wt_pill_str = f"{_mean_off:+.2f}°C vs sat · {_log_lbl}"
     except Exception:
         pass
+
+if _base_sat is not None and _mean_off is not None:
+    _est_wt = float(_base_sat) + _mean_off
+    _log_lbl = "1 log" if _n_logs == 1 else f"{_n_logs} logs"
+    wt_pill_str = f"{_mean_off:+.2f}°C vs sat · {_log_lbl}"
+else:
+    _est_wt = float(_base_sat) if _base_sat is not None else None
+
+# 3. Blend with a recent manual reading (<= 48h old) as a weighted anchor
+if os.path.exists(_man_path) and _est_wt is not None:
+    try:
+        _man_df = pd.read_csv(_man_path)
+        _mm = _man_df[_man_df["spot"].apply(_spot_match)].copy()
+        if not _mm.empty:
+            _t_col = next((c for c in _mm.columns if "temp" in c.lower()), None)
+            _d_col = next((c for c in _mm.columns if "date" in c.lower()), None)
+            _tm_col = next((c for c in _mm.columns if "time" in c.lower()), None)
+            if _t_col and _d_col:
+                _mm["_dt"] = pd.to_datetime(
+                    _mm[_d_col].astype(str) + " " + (_mm[_tm_col].astype(str) if _tm_col else "12:00"),
+                    errors="coerce"
+                )
+                _mm["_temp"] = pd.to_numeric(_mm[_t_col], errors="coerce")
+                _mm = _mm.dropna(subset=["_dt", "_temp"]).sort_values("_dt")
+                if not _mm.empty:
+                    _last = _mm.iloc[-1]
+                    _age_h = (now_local.tz_localize(None) - _last["_dt"]).total_seconds() / 3600.0
+                    if 0 <= _age_h <= 48:
+                        _w = 0.70 if _age_h <= 12 else (0.50 if _age_h <= 24 else 0.25)
+                        _est_wt = _w * float(_last["_temp"]) + (1.0 - _w) * _est_wt
+                        _age_lbl = f"{int(_age_h)}h" if _age_h < 24 else "1d"
+                        _off_vs_sat = _est_wt - float(_base_sat) if _base_sat is not None else 0.0
+                        wt_pill_str = f"{_off_vs_sat:+.2f}°C vs sat · weighted ({_age_lbl})"
+    except Exception:
+        pass
+
+if _est_wt is not None:
+    wt_str = f"{_est_wt:.1f} °C"
 
 def now_card(label, value, pill_text, pill_bg="#f0f2f6"):
     return (
