@@ -351,9 +351,11 @@ if _base_sat is not None and _mean_off is not None:
 else:
     _est_wt = float(_base_sat) if _base_sat is not None else None
 
-# 3. Blend with a recent manual reading (<= 48h old) as a weighted anchor
+# 3. Decaying anchor from latest manual reading + Copernicus delta + SE upwelling halving
+#    (reuses the exact logic from scripts/predict_now.py:apply_decaying_anchor)
 if os.path.exists(_man_path) and _est_wt is not None:
     try:
+        import math
         _man_df = pd.read_csv(_man_path)
         _mm = _man_df[_man_df["spot"].apply(_spot_match)].copy()
         if not _mm.empty:
@@ -369,13 +371,75 @@ if os.path.exists(_man_path) and _est_wt is not None:
                 _mm = _mm.dropna(subset=["_dt", "_temp"]).sort_values("_dt")
                 if not _mm.empty:
                     _last = _mm.iloc[-1]
-                    _age_h = (now_local.tz_localize(None) - _last["_dt"]).total_seconds() / 3600.0
-                    if 0 <= _age_h <= 48:
-                        _w = 0.70 if _age_h <= 12 else (0.50 if _age_h <= 24 else 0.25)
-                        _est_wt = _w * float(_last["_temp"]) + (1.0 - _w) * _est_wt
-                        _age_lbl = f"{int(_age_h)}h" if _age_h < 24 else "1d"
-                        _off_vs_sat = _est_wt - float(_base_sat) if _base_sat is not None else 0.0
-                        wt_pill_str = f"{_off_vs_sat:+.2f}°C vs sat · weighted ({_age_lbl})"
+                    _today_date = now_local.date()
+                    _last_date = _last["_dt"].date()
+                    _days_ago = (_today_date - _last_date).days
+                    if 0 <= _days_ago <= 3:
+                        # Look up cop_today & cop_prev from copernicus_sst.csv
+                        _cop_today = float(_base_sat) if _base_sat is not None else None
+                        _cop_prev = None
+                        _sst_path = os.path.join(BASE_DIR, "data", "raw", "copernicus_sst.csv")
+                        if os.path.exists(_sst_path):
+                            try:
+                                _sdf = pd.read_csv(_sst_path)
+                                _sm = _sdf[_sdf["spot"].apply(_spot_match)].copy()
+                                if not _sm.empty and "date" in _sm.columns and "copernicus_temp_c" in _sm.columns:
+                                    _sm["_d"] = pd.to_datetime(_sm["date"], errors="coerce").dt.date
+                                    _sm = _sm.dropna(subset=["_d", "copernicus_temp_c"]).sort_values("_d")
+                                    _t_rows = _sm[_sm["_d"] <= _today_date]
+                                    if not _t_rows.empty:
+                                        _cop_today = float(_t_rows.iloc[-1]["copernicus_temp_c"])
+                                    _p_rows = _sm[_sm["_d"] <= _last_date]
+                                    if not _p_rows.empty:
+                                        _cop_prev = float(_p_rows.iloc[-1]["copernicus_temp_c"])
+                            except Exception:
+                                pass
+
+                        # Compute 24h SE upwelling index from data/raw/wind_hourly.csv
+                        _upwell_24h = 0.0
+                        _wind_path = os.path.join(BASE_DIR, "data", "raw", "wind_hourly.csv")
+                        if os.path.exists(_wind_path):
+                            try:
+                                _wdf = pd.read_csv(_wind_path)
+                                _wm = _wdf[_wdf["spot"].apply(_spot_match)].copy() if "spot" in _wdf.columns else _wdf.copy()
+                                _dt_c = next((c for c in _wm.columns if "time" in c.lower() or "dt" in c.lower() or "date" in c.lower()), None)
+                                _spd_c = next((c for c in _wm.columns if "speed" in c.lower()), None)
+                                _dir_c = next((c for c in _wm.columns if "dir" in c.lower()), None)
+                                if _dt_c and _spd_c and _dir_c:
+                                    _wm["_dt"] = pd.to_datetime(_wm[_dt_c], errors="coerce")
+                                    _now_naive = now_local.tz_localize(None) if now_local.tzinfo else now_local
+                                    _w24 = _wm[(_wm["_dt"] >= _now_naive - pd.Timedelta(hours=24)) & (_wm["_dt"] <= _now_naive)]
+                                    if not _w24.empty:
+                                        _vals = []
+                                        for _, _wr in _w24.iterrows():
+                                            _sp = pd.to_numeric(_wr[_spd_c], errors="coerce")
+                                            _dr = pd.to_numeric(_wr[_dir_c], errors="coerce")
+                                            if pd.notna(_sp) and pd.notna(_dr):
+                                                # Projection onto SE (135°) upwelling axis
+                                                _vals.append(float(_sp) * math.cos(math.radians(float(_dr) - 135.0)))
+                                        if _vals:
+                                            _upwell_24h = sum(_vals) / len(_vals)
+                            except Exception:
+                                pass
+
+                        # Apply decaying anchor logic from predict_now.py
+                        if _days_ago == 0:
+                            _hr_logged = float(_last["_dt"].hour) + float(_last["_dt"].minute) / 60.0
+                            _cur_hr = float(now_local.hour) + float(now_local.minute) / 60.0
+                            _diurnal = max(0.0, min(_cur_hr, 15.0) - _hr_logged) * 0.15
+                            _est_wt = float(_last["_temp"]) + _diurnal
+                            wt_pill_str = "Anchored to today's reading"
+                        else:
+                            _weights = {1: 0.75, 2: 0.50, 3: 0.25}
+                            _w = _weights[_days_ago]
+                            _upwell_note = ""
+                            if _upwell_24h > 12.0:
+                                _w *= 0.5
+                                _upwell_note = " — halved for SE upwelling"
+                            _delta_cop = (_cop_today - _cop_prev) if (_cop_today is not None and _cop_prev is not None) else 0.0
+                            _anchored_est = float(_last["_temp"]) + _delta_cop
+                            _est_wt = _w * _anchored_est + (1.0 - _w) * float(_est_wt)
+                            wt_pill_str = f"Decaying anchor ({int(_w*100)}% from {_days_ago}d ago: {float(_last['_temp']):.1f}°C{_upwell_note})"
     except Exception:
         pass
 
