@@ -842,7 +842,7 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
                     # Find nearest sampled point on the curve for the current tide height
                     _nearest = min(samples, key=lambda pt: abs(pt[0] - _nx))
                     _ny = _nearest[1]
-                    _nh = y_max - ((_ny - pad_t) / plot_h) * (y_max - y_min) if plot_h > 0 else 0.0
+                    _nh = h_max - ((_ny - pad_t) / plot_h) * (h_max - h_min) if plot_h > 0 else 0.0
                     now_line_svg = (
                         f'<line x1="{_nx:.1f}" y1="{pad_t}" x2="{_nx:.1f}" y2="{pad_t + plot_h}" '
                         f'stroke="#d93025" stroke-width="2.5" stroke-dasharray="6,4"/>'
