@@ -504,6 +504,55 @@ st.subheader("Forecast")
 two_days_out = (now_local + pd.Timedelta(days=2)).normalize()
 fc_items = []
 
+
+def _forecast_wt_str(target_dt, wind_spd=10.0, wind_dir=270.0):
+    """Project water temp for a single forecast column from _est_wt / Copernicus SST / wind."""
+    if _est_wt is None:
+        return wt_str
+    try:
+        _t_dt = pd.Timestamp(target_dt)
+        _n_dt = pd.Timestamp(now_local)
+        if _t_dt.tzinfo is not None and _n_dt.tzinfo is None:
+            _n_dt = _n_dt.tz_localize(_t_dt.tzinfo)
+        elif _n_dt.tzinfo is not None and _t_dt.tzinfo is None:
+            _t_dt = _t_dt.tz_localize(_n_dt.tzinfo)
+        _hrs_ahead = max(0.0, (_t_dt - _n_dt).total_seconds() / 3600.0)
+        _t_date = _t_dt.date()
+
+        # Look up Copernicus SST for that forecast date
+        _sat_t = float(_base_sat) if _base_sat is not None else float(_est_wt)
+        _sst_p = os.path.join(BASE_DIR, "data", "raw", "copernicus_sst.csv")
+        if os.path.exists(_sst_p):
+            try:
+                _sdf = pd.read_csv(_sst_p)
+                _sm = _sdf[_sdf["spot"].apply(_spot_match)].copy()
+                if not _sm.empty and "date" in _sm.columns and "copernicus_temp_c" in _sm.columns:
+                    _sm["_d"] = pd.to_datetime(_sm["date"], errors="coerce").dt.date
+                    _sm = _sm.dropna(subset=["_d", "copernicus_temp_c"]).sort_values("_d")
+                    _mrows = _sm[_sm["_d"] <= _t_date]
+                    if not _mrows.empty:
+                        _sat_t = float(_mrows.iloc[-1]["copernicus_temp_c"])
+            except Exception:
+                pass
+
+        # Exponential decay from current _est_wt toward that day's satellite baseline
+        _sat_target = _sat_t + (float(_mean_off) if _mean_off is not None else 0.0)
+        _decay = 0.5 ** (_hrs_ahead / 48.0)  # halves every 2 days
+        _wt = _decay * float(_est_wt) + (1.0 - _decay) * _sat_target
+
+        # Wind adjustment: SE / S upwelling (100°-200°, >12 km/h) cools; light/NW gently warms
+        _wd = float(wind_dir if wind_dir is not None and pd.notna(wind_dir) else 270.0) % 360.0
+        _ws = float(wind_spd if wind_spd is not None and pd.notna(wind_spd) else 0.0)
+        if 100.0 <= _wd <= 200.0 and _ws > 12.0:
+            _wt -= min(1.8, (_ws - 10.0) * 0.04 * min(1.0, _hrs_ahead / 24.0))
+        elif 270.0 <= _wd <= 360.0 or _wd <= 45.0:
+            _wt += min(0.8, 0.01 * _hrs_ahead)
+
+        _wt = max(9.0, min(21.0, _wt))
+        return f"{_wt:.1f}°C"
+    except Exception:
+        return wt_str
+
 # Prepend "Now" as the first column in the Forecast table
 _cur_h = float(cur["wave_height_m"])
 _cur_p = float(cur["wave_period_s"])
@@ -558,7 +607,7 @@ for _, r in fc_near.iterrows():
         "wave_energy": f"{wave_e_val:.0f} kJ",
         "wave_energy_bg": energy_bg(wave_e_val, cfg),
         "swell_dir": deg_to_compass(r.get("swell_direction", r.get("wave_direction"))) if pd.notna(r.get("swell_direction", r.get("wave_direction"))) else "—",
-        "water_temp": f"{float(r['water_temp_c']):.1f}°C" if "water_temp_c" in r and pd.notna(r["water_temp_c"]) else wt_str,
+        "water_temp": f"{float(r['water_temp_c']):.1f}°C" if "water_temp_c" in r and pd.notna(r["water_temp_c"]) else _forecast_wt_str(r.get("dt", now_local), r.get("wind_speed_kmh", 0.0), r.get("wind_direction", 270.0)),
         "air_temp": f"{float(r['air_temp_c']):.1f}°C" if "air_temp_c" in r and pd.notna(r["air_temp_c"]) else "—",
         "uv": f"{float(r['uv_index']):.1f}" if "uv_index" in r and pd.notna(r["uv_index"]) else "—",
         "uv_bg": uv_bg(r.get("uv_index")),
@@ -606,7 +655,7 @@ for (d, win), grp in fc_future.groupby(["date", "window"], sort=True):
         "wave_energy": f"{wave_e_val:.0f} kJ",
         "wave_energy_bg": energy_bg(wave_e_val, cfg),
         "swell_dir": deg_to_compass(mid_row.get("swell_direction", mid_row.get("wave_direction"))) if pd.notna(mid_row.get("swell_direction", mid_row.get("wave_direction"))) else "—",
-        "water_temp": f"{float(mid_row['water_temp_c']):.1f}°C" if "water_temp_c" in mid_row and pd.notna(mid_row["water_temp_c"]) else wt_str,
+        "water_temp": f"{float(mid_row['water_temp_c']):.1f}°C" if "water_temp_c" in mid_row and pd.notna(mid_row["water_temp_c"]) else _forecast_wt_str(mid_row.get("dt", now_local), mid_row.get("wind_speed_kmh", 0.0), mid_row.get("wind_direction", 270.0)),
         "air_temp": f"{float(mid_row['air_temp_c']):.1f}°C" if "air_temp_c" in mid_row and pd.notna(mid_row["air_temp_c"]) else "—",
         "uv": f"{float(mid_row['uv_index']):.1f}" if "uv_index" in mid_row and pd.notna(mid_row["uv_index"]) else "—",
         "uv_bg": uv_bg(mid_row.get("uv_index")),
