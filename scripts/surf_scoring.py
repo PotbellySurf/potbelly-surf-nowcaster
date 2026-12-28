@@ -129,7 +129,7 @@ def score_conditions(row, cfg, tide_match=0.7):
     stars = round(total * 5.0, 1)
 
     # Compute spot-specific wave energy (kJ) with exposure factor
-    off_e = 1.9 * (hs ** 2) * tp
+    off_e = 1.96 * (hs ** 2) * (tp ** 2)
     _, e_dist = in_bearing_range(s_dir, cfg["best_swell_deg"])
     exposure = max(0.2, math.cos(math.radians(e_dist)))
     wave_e = off_e * exposure
