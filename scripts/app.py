@@ -839,11 +839,16 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
                 _span = (_we - _ws).total_seconds()
                 if _span > 0:
                     _nx = pad_l + ((_now_ts - _ws).total_seconds() / _span) * (W - pad_l - pad_r)
+                    # Find nearest sampled point on the curve for the current tide height
+                    _nearest = min(samples, key=lambda pt: abs(pt[0] - _nx))
+                    _ny = _nearest[1]
+                    _nh = y_max - ((_ny - pad_t) / plot_h) * (y_max - y_min) if plot_h > 0 else 0.0
                     now_line_svg = (
                         f'<line x1="{_nx:.1f}" y1="{pad_t}" x2="{_nx:.1f}" y2="{pad_t + plot_h}" '
                         f'stroke="#d93025" stroke-width="2.5" stroke-dasharray="6,4"/>'
+                        f'<circle cx="{_nx:.1f}" cy="{_ny:.1f}" r="5" fill="#d93025" stroke="#ffffff" stroke-width="1.5"/>'
                         f'<text x="{_nx:.1f}" y="{pad_t - 6}" text-anchor="middle" '
-                        f'fill="#d93025" font-size="14" font-weight="700" font-family="Baloo Tamma 2, sans-serif">Now</text>'
+                        f'fill="#d93025" font-size="14" font-weight="700" font-family="Baloo Tamma 2, sans-serif">Now · {_nh:.1f} m</text>'
                     )
     except Exception:
         pass
