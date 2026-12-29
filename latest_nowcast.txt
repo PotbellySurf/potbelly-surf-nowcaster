@@ -1,27 +1,27 @@
 ====================================================================
-SURF-ZONE WATER TEMP NOWCAST  |  2026-12-22 07:30 SAST
+SURF-ZONE WATER TEMP NOWCAST  |  2026-12-28 10:22 SAST
 ====================================================================
 
 📍 YZERFONTEIN
-   Copernicus Offshore Temp : 17.09 °C
-   Wind Now / 24h Avg       : 4.7 km/h @ 208°  (24h avg 10.6 km/h)
-   24h Upwelling Index      : +2.1 km/h  [Neutral / light winds]
-   Predicted Local Offset   : -2.14 °C  [Empirical calibration (4 local logs)]
-   👉 ESTIMATED SURF TEMP   : 15.0 °C
+   Copernicus Offshore Temp : 16.13 °C
+   Wind Now / 24h Avg       : 28.8 km/h @ 336°  (24h avg 16.7 km/h)
+   24h Upwelling Index      : -8.6 km/h  [Downwelling (NW warming)]
+   Predicted Local Offset   : -2.04 °C  [Empirical calibration (6 local logs)]
+   👉 ESTIMATED SURF TEMP   : 14.1 °C
 
 📍 ELANDSBAAI
-   Copernicus Offshore Temp : 17.64 °C
-   Wind Now / 24h Avg       : 9.9 km/h @ 180°  (24h avg 14.8 km/h)
-   24h Upwelling Index      : +2.5 km/h  [Neutral / light winds]
-   Predicted Local Offset   : -1.27 °C  [Prior baseline (0 local logs yet)]
-   👉 ESTIMATED SURF TEMP   : 16.4 °C
+   Copernicus Offshore Temp : 17.16 °C
+   Wind Now / 24h Avg       : 21.6 km/h @ 349°  (24h avg 15.2 km/h)
+   24h Upwelling Index      : -10.6 km/h  [Downwelling (NW warming)]
+   Predicted Local Offset   : -0.13 °C  [Empirical calibration (8 local logs)]
+   👉 ESTIMATED SURF TEMP   : 17.0 °C
 
 📍 MELKBOSSTRAND
-   Copernicus Offshore Temp : 17.03 °C
-   Wind Now / 24h Avg       : 4.0 km/h @ 270°  (24h avg 10.0 km/h)
-   24h Upwelling Index      : -1.8 km/h  [Neutral / light winds]
+   Copernicus Offshore Temp : 16.55 °C
+   Wind Now / 24h Avg       : 27.0 km/h @ 333°  (24h avg 15.1 km/h)
+   24h Upwelling Index      : -8.2 km/h  [Downwelling (NW warming)]
    Predicted Local Offset   : -1.20 °C  [Prior baseline (0 local logs yet)]
-   👉 ESTIMATED SURF TEMP   : 15.8 °C
+   👉 ESTIMATED SURF TEMP   : 15.4 °C
 
 ====================================================================
-Calibration table saved to: /Users/annessc/surf-temp-predictor/data/processed/calibrated_history.csv
+Calibration table saved to: /Users/annessc/Surf-Nowcaster/data/processed/calibrated_history.csv

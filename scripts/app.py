@@ -499,6 +499,34 @@ cur_pills = (
 )
 st.markdown(cur_pills, unsafe_allow_html=True)
 
+star_key_html = """
+<div style="margin: 10px 0 18px 0; overflow-x: auto;">
+  <table style="width:100%; border-collapse:collapse; table-layout:fixed; border:1px solid #94A3B8; font-family: inherit;">
+    <tr>
+      <td style="background:#FFFFFF; color:#0F172A; text-align:center; padding:8px 4px; border:1px solid #94A3B8; font-size:13px; line-height:1.35;">
+        <b>0.0–0.9 ★</b><br><b>Unsurfable</b>
+      </td>
+      <td style="background:#FEF9C3; color:#0F172A; text-align:center; padding:8px 4px; border:1px solid #94A3B8; font-size:13px; line-height:1.35;">
+        <b>1.0–1.9 ★</b><br><b>Not worth it</b>
+      </td>
+      <td style="background:#FDE68A; color:#0F172A; text-align:center; padding:8px 4px; border:1px solid #94A3B8; font-size:13px; line-height:1.35;">
+        <b>2.0–2.9 ★</b><br><b>Not great</b>
+      </td>
+      <td style="background:#DCFCE7; color:#0F172A; text-align:center; padding:8px 4px; border:1px solid #94A3B8; font-size:13px; line-height:1.35;">
+        <b>3.0–3.9 ★</b><br><b>Fun</b>
+      </td>
+      <td style="background:#86EFAC; color:#0F172A; text-align:center; padding:8px 4px; border:1px solid #94A3B8; font-size:13px; line-height:1.35;">
+        <b>4.0–4.7 ★</b><br><b>Cooking</b>
+      </td>
+      <td style="background:#4ADE80; color:#0F172A; text-align:center; padding:8px 4px; border:1px solid #94A3B8; font-size:13px; line-height:1.35;">
+        <b>4.8–5.0 ★</b><br><b>Firing</b>
+      </td>
+    </tr>
+  </table>
+</div>
+"""
+st.markdown(star_key_html, unsafe_allow_html=True)
+
 st.subheader("Forecast")
 
 two_days_out = (now_local + pd.Timedelta(days=2)).normalize()
