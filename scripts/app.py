@@ -779,7 +779,7 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
 
     # Keep one extreme before start and one after end for smooth edge curves
     before = df[df["dt_utc"] <= t_start].tail(1)
-    during = df[(df["dt_utc"] > t_start) & (df["dt_utc"] <= t_end)]
+    during = df[(df["dt_utc"] >= t_start) & (df["dt_utc"] <= t_end)]
     after = df[df["dt_utc"] > t_end].head(1)
     pts_df = pd.concat([before, during, after]).drop_duplicates(subset=["dt_utc"]).sort_values("dt_utc")
     # If tides_extremes.csv starts mid-day, synthesize prior extremes backward (~6h12m half-cycle) so the curve fills from 00:00
@@ -924,9 +924,9 @@ def build_tide_svg(tides_df, tide_zone, now_utc):
     )
     return svg
 
-st.subheader("Tide (Next 24 Hours)")
+st.subheader("Today’s Tides")
 tide_svg = build_tide_svg(tides_df, cfg["tide_zone"], pd.Timestamp.now(tz="UTC"))
 if tide_svg:
     st.markdown(tide_svg, unsafe_allow_html=True)
 else:
-    st.info("Not enough tide data available for the next 24 hours.")
+    st.info("Not enough tide data available for today.")
