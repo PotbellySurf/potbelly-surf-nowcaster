@@ -500,29 +500,51 @@ cur_pills = (
 st.markdown(cur_pills, unsafe_allow_html=True)
 
 star_key_html = """
-<div style="margin: 10px 0 18px 0; overflow-x: auto;">
-  <table style="width:100%; border-collapse:collapse; table-layout:fixed; border:1px solid #94A3B8; font-family: inherit;">
-    <tr>
-      <td style="background:#FFFFFF; color:#0F172A; text-align:center; padding:8px 4px; border:1px solid #94A3B8; font-size:13px; line-height:1.35;">
-        <b>0.0–0.9 ★</b><br><b>Unsurfable</b>
-      </td>
-      <td style="background:#FEF9C3; color:#0F172A; text-align:center; padding:8px 4px; border:1px solid #94A3B8; font-size:13px; line-height:1.35;">
-        <b>1.0–1.9 ★</b><br><b>Not worth it</b>
-      </td>
-      <td style="background:#FDE68A; color:#0F172A; text-align:center; padding:8px 4px; border:1px solid #94A3B8; font-size:13px; line-height:1.35;">
-        <b>2.0–2.9 ★</b><br><b>Not great</b>
-      </td>
-      <td style="background:#DCFCE7; color:#0F172A; text-align:center; padding:8px 4px; border:1px solid #94A3B8; font-size:13px; line-height:1.35;">
-        <b>3.0–3.9 ★</b><br><b>Fun</b>
-      </td>
-      <td style="background:#86EFAC; color:#0F172A; text-align:center; padding:8px 4px; border:1px solid #94A3B8; font-size:13px; line-height:1.35;">
-        <b>4.0–4.7 ★</b><br><b>Cooking</b>
-      </td>
-      <td style="background:#4ADE80; color:#0F172A; text-align:center; padding:8px 4px; border:1px solid #94A3B8; font-size:13px; line-height:1.35;">
-        <b>4.8–5.0 ★</b><br><b>Firing</b>
-      </td>
-    </tr>
-  </table>
+<style>
+  .star-key-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    margin: 10px 0 18px 0;
+    border: 1px solid #94A3B8;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .star-key-item {
+    color: #0F172A;
+    text-align: center;
+    padding: 8px 4px;
+    font-size: 13px;
+    line-height: 1.35;
+    border-right: 1px solid #94A3B8;
+    white-space: nowrap;
+  }
+  .star-key-item:last-child {
+    border-right: none;
+  }
+  @media (max-width: 600px) {
+    .star-key-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .star-key-item {
+      font-size: 12px;
+      padding: 8px 4px;
+      border-bottom: 1px solid #94A3B8;
+    }
+    .star-key-item:nth-child(3n) {
+      border-right: none;
+    }
+    .star-key-item:nth-child(n+4) {
+      border-bottom: none;
+    }
+  }
+</style>
+<div class="star-key-grid">
+  <div class="star-key-item" style="background:#FFFFFF;"><b>0.0–0.9 ★</b><br><b>Unsurfable</b></div>
+  <div class="star-key-item" style="background:#FEF9C3;"><b>1.0–1.9 ★</b><br><b>Not worth it</b></div>
+  <div class="star-key-item" style="background:#FDE68A;"><b>2.0–2.9 ★</b><br><b>Not great</b></div>
+  <div class="star-key-item" style="background:#DCFCE7;"><b>3.0–3.9 ★</b><br><b>Fun</b></div>
+  <div class="star-key-item" style="background:#86EFAC;"><b>4.0–4.7 ★</b><br><b>Cooking</b></div>
+  <div class="star-key-item" style="background:#4ADE80;"><b>4.8–5.0 ★</b><br><b>Firing</b></div>
 </div>
 """
 st.markdown(star_key_html, unsafe_allow_html=True)
