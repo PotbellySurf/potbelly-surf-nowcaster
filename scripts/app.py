@@ -489,12 +489,44 @@ st.info(f"**Tide ({cfg['tide_zone'].replace('_', ' ').title()}):** {_tide_txt_la
 
 # === SIMPLIFIED FORECAST (HORIZONTAL: TIME ACROSS TOP, COLOUR-CODED ROWS) ===
 cur_e = calc_spot_wave_energy_kj(cur["wave_height_m"], cur["wave_period_s"], cur.get("swell_direction", cur.get("wave_direction")), cfg.get("best_swell_deg"))
+def is_short_swell_push(df, now_ts, jump_hs=0.3, jump_tp=1.5):
+    """True if swell spiked sharply over the last ~18h and drops back within ~24h."""
+    if df is None or df.empty or "wave_height_m" not in df.columns or "wave_period_s" not in df.columns:
+        return False
+    time_col = "dt_utc" if "dt_utc" in df.columns else ("time" if "time" in df.columns else None)
+    if time_col is None:
+        return False
+    _d = df.copy()
+    _d["_ts"] = pd.to_datetime(_d[time_col], utc=True, errors="coerce")
+    _d = _d.dropna(subset=["_ts", "wave_height_m", "wave_period_s"]).sort_values("_ts")
+    _now = pd.Timestamp(now_ts)
+    if _now.tzinfo is None:
+        _now = _now.tz_localize("UTC")
+    past = _d[(_d["_ts"] >= _now - pd.Timedelta(hours=18)) & (_d["_ts"] < _now)]
+    curr = _d[_d["_ts"] >= _now].head(1)
+    future = _d[(_d["_ts"] > _now) & (_d["_ts"] <= _now + pd.Timedelta(hours=24))]
+    if past.empty or curr.empty or future.empty:
+        return False
+    c_hs = float(curr["wave_height_m"].iloc[0])
+    c_tp = float(curr["wave_period_s"].iloc[0])
+    rose = (c_hs - float(past["wave_height_m"].min()) >= jump_hs) and (c_tp - float(past["wave_period_s"].min()) >= jump_tp)
+    drops = (c_hs - float(future["wave_height_m"].min()) >= jump_hs) or (c_tp - float(future["wave_period_s"].min()) >= jump_tp)
+    return rose and drops
+
+_marine_src = locals().get("marine_df", locals().get("forecast_df", locals().get("df_m", None)))
+_short_push = is_short_swell_push(_marine_src, pd.Timestamp.now(tz="UTC"))
+_push_pill = (
+    "<span style='background:#FEF3C7; color:#92400E; padding:4px 10px; border-radius:999px; "
+    "border:1px solid #F59E0B;'>⚠️ Short-lived swell push</span>"
+    if _short_push else ""
+)
 cur_pills = (
     "<div style='display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 14px 0; font-size:13px; font-weight:600;'>"
     f"<span style='background:{stars_bg(stars, cfg)}; padding:4px 10px; border-radius:999px; border:1px solid #d0d7de;'>Rating: {stars:.1f} ★</span>"
     f"<span style='background:{swell_bg(cur['wave_height_m'], cfg)}; padding:4px 10px; border-radius:999px; border:1px solid #d0d7de;'>Swell: {cur['wave_height_m']:.1f}m @ {cur['wave_period_s']:.0f}s</span>"
     f"<span style='background:{energy_bg(cur_e, cfg)}; padding:4px 10px; border-radius:999px; border:1px solid #d0d7de;'>Wave energy: {cur_e:.0f} kJ</span>"
     f"<span style='background:{wind_bg(w_type)}; padding:4px 10px; border-radius:999px; border:1px solid #d0d7de;'>Wind: {w_type}</span>"
+    f"{_push_pill}"
     "</div>"
 )
 st.markdown(cur_pills, unsafe_allow_html=True)
