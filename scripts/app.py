@@ -416,7 +416,7 @@ if os.path.exists(_man_path) and _est_wt is not None:
                                             _dr = pd.to_numeric(_wr[_dir_c], errors="coerce")
                                             if pd.notna(_sp) and pd.notna(_dr):
                                                 # Projection onto SE (135°) upwelling axis
-                                                _vals.append(float(_sp) * math.cos(math.radians(float(_dr) - 135.0)))
+                                                _vals.append(float(_sp) * math.cos(math.radians(float(_dr) - 160.0)))
                                         if _vals:
                                             _upwell_24h = sum(_vals) / len(_vals)
                             except Exception:
@@ -433,12 +433,19 @@ if os.path.exists(_man_path) and _est_wt is not None:
                             _weights = {1: 0.75, 2: 0.50, 3: 0.25}
                             _w = _weights[_days_ago]
                             _upwell_note = ""
-                            if _upwell_24h > 12.0:
-                                _w *= 0.5
-                                _upwell_note = " — halved for SE upwelling"
+                            _upwell_cool = 0.0
+                            if _upwell_24h > 6.0:
+                                _upwell_cool = -min(3.0, (_upwell_24h - 6.0) * 0.20)
+                            if _upwell_24h > 8.0:
+                                _w *= 0.35
+                                _upwell_note = f" — reduced for SSE upwelling ({_upwell_cool:.1f}°C)"
+                            _hr_logged = min(15.0, max(7.0, float(_last["_dt"].hour) + float(_last["_dt"].minute) / 60.0))
+                            _cur_hr = min(15.0, max(7.0, float(now_local.hour) + float(now_local.minute) / 60.0))
+                            _diurnal_adj = (_cur_hr - _hr_logged) * 0.15
                             _delta_cop = (_cop_today - _cop_prev) if (_cop_today is not None and _cop_prev is not None) else 0.0
-                            _anchored_est = float(_last["_temp"]) + _delta_cop
-                            _est_wt = _w * _anchored_est + (1.0 - _w) * float(_est_wt)
+                            _anchored_est = float(_last["_temp"]) + _delta_cop + _diurnal_adj
+                            _sat_adj = float(_est_wt) + _upwell_cool
+                            _est_wt = _w * _anchored_est + (1.0 - _w) * _sat_adj
                             wt_pill_str = f"Decaying anchor ({int(_w*100)}% from {_days_ago}d ago: {float(_last['_temp']):.1f}°C{_upwell_note})"
     except Exception:
         pass
